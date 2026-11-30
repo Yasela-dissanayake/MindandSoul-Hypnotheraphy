@@ -7,3 +7,10 @@ onlyBuiltDependencies:
   - '@prisma/client'
   - '@prisma/engines'
   - prisma
+# Security fixes for packages other libraries depend on (newer pnpm reads overrides here; the same list
+# is in package.json "pnpm.overrides" for older versions).
+overrides:
+  next: 15.5.29
+  nodemailer: ^10.6.1
+  sharp: ^0.35.5
+  qs: ^6.17.1

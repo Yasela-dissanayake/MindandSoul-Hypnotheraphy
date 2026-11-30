@@ -10,6 +10,7 @@ import { isSiteImage } from "@/lib/covers";
 import { uniqueSlug } from "@/lib/learning";
 import { packageCertificateEmail, sendMail } from "@/lib/mail";
 import { blank, fail, type ActionResult } from "./common";
+import { optimizeCover } from "@/lib/cover-optimize";
 
 const refresh = () => {
   revalidatePath("/admin/courses", "layout");
@@ -53,7 +54,7 @@ export async function createLearningPackage(input: z.input<typeof newPackageSche
       description: blank(d.description),
       price: Math.round(d.price * 100),
       priceAed: Math.round(d.priceAed * 100),
-      imageKey: d.imageKey ?? null,
+      imageKey: d.imageKey ? await optimizeCover(d.imageKey) : null,
       order: count,
     },
   });
@@ -121,6 +122,7 @@ export async function setLearningPackageCover(id: string, key: string | null): P
   if (key !== null && !/^covers\/[\w.\-\/]+$/.test(key)) return fail("Upload failed. Please try again.");
   const p = await db.learningPackage.findUnique({ where: { id }, select: { imageKey: true } });
   if (!p) return fail("Not found.");
+  if (key) key = await optimizeCover(key); // resized to a small WebP for visitors
   await db.learningPackage.update({ where: { id }, data: { imageKey: key } });
   if (p.imageKey && p.imageKey !== key && !isSiteImage(p.imageKey)) await deleteObject(p.imageKey);
   refresh();

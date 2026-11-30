@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { PRACTITIONER_EMAIL, enquiryEmail, sendMail } from "@/lib/mail";
 import { notifyAdmins } from "@/lib/notifications";
+import { TOO_MANY, clientIp, overLimit } from "@/lib/rate-limit";
 
 // Public contact forms on the website: "Book Your Free Consultation" and "Ask a question".
 // Every message is saved (so Rangika sees it in the dashboard under Enquiries), then emailed to her.
@@ -31,16 +32,7 @@ const schema = z.discriminatedUnion("formType", [
   }),
 ]);
 
-// A few messages per address in 10 minutes is plenty for a person; more is almost certainly spam.
-const recent = new Map<string, number[]>();
-function tooMany(ip: string) {
-  const now = Date.now();
-  const times = (recent.get(ip) ?? []).filter((t) => now - t < 10 * 60_000);
-  times.push(now);
-  recent.set(ip, times);
-  if (recent.size > 5000) recent.clear();
-  return times.length > 5;
-}
+// A few messages per visitor in 10 minutes is plenty for a person; more is almost certainly spam.
 
 export async function POST(req: NextRequest) {
   const parsed = schema.safeParse(await req.json().catch(() => null));
@@ -51,8 +43,9 @@ export async function POST(req: NextRequest) {
   // Bots fill in every field, including the hidden one. Pretend it worked.
   if (d.website) return NextResponse.json({ ok: true });
 
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (tooMany(ip)) return NextResponse.json({ error: "Too many messages. Please try again in a few minutes." }, { status: 429 });
+  if (overLimit(`enquiry:${clientIp(req.headers)}`, 5, 10 * 60_000) || overLimit(`enquiry-email:${d.email.toLowerCase()}`, 5, 60 * 60_000)) {
+    return NextResponse.json({ error: "Too many messages. Please try again in a few minutes." }, { status: 429 });
+  }
 
   const data =
     d.formType === "consultation"

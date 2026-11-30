@@ -10,6 +10,13 @@ export const serviceWithOptions = {
 
 export type ServiceWithOptions = Prisma.SessionServiceGetPayload<{ include: typeof serviceWithOptions }>;
 
+/**
+ * For lists and cards (Hypnotherapy, Reiki and Booking pages): everything except the long page text,
+ * which only a session's own page shows. Leaving it out halves the time these lists take to load.
+ */
+export const serviceListOmit = { body: true, details: true, highlights: true } satisfies Prisma.SessionServiceOmit;
+export type ServiceListItem = Prisma.SessionServiceGetPayload<{ include: typeof serviceWithOptions; omit: typeof serviceListOmit }>;
+
 /** Services shown on the website, in Rangika's order. */
 export function loadPublishedServices() {
   return db.sessionService.findMany({ where: { published: true }, orderBy: [{ order: "asc" }, { title: "asc" }], include: serviceWithOptions });

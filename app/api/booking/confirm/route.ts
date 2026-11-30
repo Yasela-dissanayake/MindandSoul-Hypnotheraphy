@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { TOO_MANY, clientIp, overLimit } from "@/lib/rate-limit";
 import { confirmBookingPayment } from "@/lib/booking-payments";
 
 /**
@@ -7,6 +8,7 @@ import { confirmBookingPayment } from "@/lib/booking-payments";
  * sends is trusted. The Stripe webhook does the same thing as a backup.
  */
 export async function POST(request: NextRequest) {
+  if (overLimit(`confirm:${clientIp(request.headers)}`, 30, 10 * 60_000)) return NextResponse.json({ ok: false, error: TOO_MANY }, { status: 429 });
   const body = await request.json().catch(() => null);
   const id = typeof body?.paymentIntentId === "string" ? body.paymentIntentId : "";
   if (!/^pi_[A-Za-z0-9_]+$/.test(id)) return NextResponse.json({ ok: false }, { status: 400 });

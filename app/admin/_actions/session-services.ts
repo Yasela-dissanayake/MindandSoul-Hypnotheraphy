@@ -8,6 +8,7 @@ import { deleteObject } from "@/lib/storage";
 import { isSiteImage } from "@/lib/covers";
 import { slugify } from "@/lib/learning";
 import { blank, fail, type ActionResult } from "./common";
+import { optimizeCover } from "@/lib/cover-optimize";
 
 // One-to-one services on the website (the Clinical Hypnotherapy and Reiki Energy Healing tabs, and booking):
 // Rangika edits the page text, prices (AUD and AED) and packages here. Changes show on the website straight away.
@@ -94,7 +95,7 @@ export async function createSessionService(input: z.input<typeof newServiceSchem
       inPerson: d.inPerson,
       online: d.online,
       enquiryOnly: d.enquiryOnly,
-      imageKey: d.imageKey ?? null,
+      imageKey: d.imageKey ? await optimizeCover(d.imageKey) : null,
       options: {
         create: (d.enquiryOnly ? [] : d.options).map((o, i) => ({
           title: o.title,
@@ -196,6 +197,7 @@ export async function setSessionCover(id: string, key: string | null): Promise<A
   if (key !== null && !/^covers\/[\w.\-\/]+$/.test(key)) return fail("Upload failed. Please try again.");
   const s = await db.sessionService.findUnique({ where: { id }, select: { imageKey: true } });
   if (!s) return fail("Session not found.");
+  if (key) key = await optimizeCover(key); // resized to a small WebP for visitors
   await db.sessionService.update({ where: { id }, data: { imageKey: key } });
   if (s.imageKey && s.imageKey !== key && !isSiteImage(s.imageKey)) await deleteObject(s.imageKey);
   refresh();

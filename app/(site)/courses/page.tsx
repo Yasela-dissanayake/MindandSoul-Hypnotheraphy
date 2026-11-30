@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { discounted, getActivePromotion, promoDiscount, promotedFirst, promotionLink } from "@/lib/promotions";
 import { OfferBadge, WasPrice, promotedCard } from "@/components/site/offer-badge";
 import { classPrice, formatPrice, viewerCurrency } from "@/lib/currency";
+import { CARD_SIZES, CoverImage } from "@/components/site/cover-image";
 
 export const metadata: Metadata = {
   title: "Courses · Mind & Soul Works",
@@ -89,8 +90,7 @@ export default async function LearnPage() {
                 <div className="relative">
                   {promoted && <OfferBadge overlay free={free} discount={pct} />}
                   {coverUrl("package", p) ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={coverUrl("package", p)!} alt="" className="h-48 w-full object-cover" />
+                    <CoverImage src={coverUrl("package", p)!} sizes={CARD_SIZES} className="h-48 w-full object-cover" />
                   ) : (
                     <div className="flex h-48 items-center justify-center bg-gradient-to-br from-sage-100 to-sage-200">
                       <BookOpen className="h-10 w-10 text-sage-700" />

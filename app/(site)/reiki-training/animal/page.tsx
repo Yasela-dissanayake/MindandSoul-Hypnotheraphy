@@ -10,6 +10,7 @@ import { enquiryHref } from "@/lib/site-routes";
 import { CurrencySwitch } from "@/components/site/currency-switch";
 import { ClassGrid, classCardInclude } from "@/components/site/class-grid";
 import { CardCarousel } from "@/components/site/card-carousel";
+import { CARD_SIZES, CoverImage } from "@/components/site/cover-image";
 
 export const metadata: Metadata = {
   title: "Animal Reiki & Communication Training · Mind & Soul Works",
@@ -51,8 +52,7 @@ export default async function AnimalReikiTrainingPage() {
     <div className="min-h-screen bg-stone-50">
       {/* Hero */}
       <section className="relative isolate overflow-hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/session-covers/animal-communication.jpg" alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
+        <CoverImage src="/session-covers/animal-communication.jpg" fill priority sizes="100vw" className="-z-10 object-cover" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-stone-900/80 via-stone-900/55 to-stone-900/25" />
         <div className="container mx-auto px-4 py-20 lg:py-28">
           <div className="max-w-3xl space-y-6 text-white">

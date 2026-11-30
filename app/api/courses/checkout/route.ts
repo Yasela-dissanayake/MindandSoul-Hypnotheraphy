@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { TOO_MANY, clientIp, overLimit } from "@/lib/rate-limit";
 import { PurchaseError } from "@/lib/learning";
 import { startCoursePurchase } from "@/lib/course-sales";
 
@@ -20,6 +21,12 @@ const schema = z.object({
 export async function POST(request: NextRequest) {
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Please check your details." }, { status: 400 });
+  // One visitor can start only a few payments at a time: stops fake holds filling the calendar and
+  // made-up emails claiming every free promotion.
+  const ip = clientIp(request.headers);
+  if (overLimit(`pay-ip:${ip}`, 8, 10 * 60_000) || overLimit(`pay-email:${String(parsed.data.email).toLowerCase()}`, 5, 10 * 60_000)) {
+    return NextResponse.json({ error: TOO_MANY }, { status: 429 });
+  }
   try {
     const r = await startCoursePurchase(parsed.data);
     // Free under a promotion: already enrolled, nothing to pay.

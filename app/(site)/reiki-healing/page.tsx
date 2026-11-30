@@ -3,13 +3,14 @@ import type { Metadata } from "next";
 import { Brain, Flower2, Heart, Leaf, MessageCircle, PawPrint, Scale, Sparkles, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { db } from "@/lib/db";
-import { serviceWithOptions } from "@/lib/session-catalog";
+import { serviceListOmit, serviceWithOptions } from "@/lib/session-catalog";
 import { viewerCurrency } from "@/lib/currency";
 import { getActivePromotion, promoDiscount, promotedFirst, promotionLink } from "@/lib/promotions";
 import { enquiryHref } from "@/lib/site-routes";
 import { CurrencySwitch } from "@/components/site/currency-switch";
 import { ServiceCard } from "@/components/site/service-card";
 import { CardCarousel } from "@/components/site/card-carousel";
+import { CARD_SIZES, CoverImage } from "@/components/site/cover-image";
 
 export const metadata: Metadata = {
   title: "Reiki Energy Healing · Mind & Soul Works",
@@ -34,6 +35,7 @@ export default async function ReikiHealingPage() {
       where: { published: true, category: { in: ["REIKI_HEALING", "ANIMAL_REIKI"] } },
       orderBy: [{ order: "asc" }, { title: "asc" }],
       include: serviceWithOptions,
+      omit: serviceListOmit,
     }),
     viewerCurrency(),
     getActivePromotion(),
@@ -51,8 +53,7 @@ export default async function ReikiHealingPage() {
     <div className="min-h-screen bg-stone-50">
       {/* Hero */}
       <section className="relative isolate overflow-hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/session-covers/reiki-energy-healing.jpg" alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
+        <CoverImage src="/session-covers/reiki-energy-healing.jpg" fill priority sizes="100vw" className="-z-10 object-cover" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-stone-900/80 via-stone-900/55 to-stone-900/25" />
         <div className="container mx-auto px-4 py-20 lg:py-28">
           <div className="max-w-3xl space-y-6 text-white">

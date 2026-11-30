@@ -10,6 +10,7 @@ import { OfferBadge, WasPrice, promotedCard } from "@/components/site/offer-badg
 import { discounted } from "@/lib/promotions";
 import { upcomingClassTimes } from "@/lib/class-dates";
 import { ClassStartLine } from "@/components/site/class-dates";
+import { CARD_SIZES, CoverImage } from "@/components/site/cover-image";
 
 export const classCardInclude = {
   dates: { orderBy: { startsAt: "asc" } },
@@ -55,8 +56,7 @@ export function ClassGrid({
                 <div className="relative">
                   {promoted && <OfferBadge overlay free={free} discount={promoDiscount} className={c.includes.length > 0 ? "top-12" : undefined} />}
                   {cover ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={cover} alt="" className="h-52 w-full object-cover" />
+                    <CoverImage src={cover} sizes={CARD_SIZES} className="h-52 w-full object-cover" />
                   ) : (
                     <div className="flex h-52 items-center justify-center bg-gradient-to-br from-sage-100 to-sage-200">
                       <GraduationCap className="h-10 w-10 text-sage-700" />

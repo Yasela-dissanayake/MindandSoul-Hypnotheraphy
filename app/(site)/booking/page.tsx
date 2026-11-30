@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
-import { serviceWithOptions } from "@/lib/session-catalog";
+import { serviceListOmit, serviceWithOptions } from "@/lib/session-catalog";
 import { classPrice, viewerCurrency } from "@/lib/currency";
 import { BookingFlow, type BookingService } from "@/components/booking/booking-flow";
 import { CurrencySwitch } from "@/components/site/currency-switch";
@@ -25,6 +25,7 @@ export default async function BookingPage({ searchParams }: { searchParams: Prom
       where: { published: true, enquiryOnly: false, options: { some: {} } },
       orderBy: [{ category: "asc" }, { order: "asc" }, { title: "asc" }],
       include: serviceWithOptions,
+      omit: serviceListOmit,
     }),
     getActivePromotion(),
   ]);

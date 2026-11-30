@@ -8,6 +8,7 @@ import { deleteObject } from "@/lib/storage";
 import { isSiteImage } from "@/lib/covers";
 import { DAY_MS, MAX_DAYS, MAX_DISCOUNT, runningWhere } from "@/lib/promotions";
 import { fail, type ActionResult } from "./common";
+import { optimizeCover } from "@/lib/cover-optimize";
 
 // Admin → Promotion. Only one promotion runs at a time; it starts when it's created (or run again)
 // and stops after its number of days, or when Rangika ends it early.
@@ -94,7 +95,7 @@ export async function createPromotion(input: PromotionInput): Promise<ActionResu
       discountPercent: p.data.discountPercent,
       startsAt: now,
       endsAt: new Date(now.getTime() + p.data.days * DAY_MS),
-      imageKey: p.data.imageKey ?? null,
+      imageKey: p.data.imageKey ? await optimizeCover(p.data.imageKey) : null,
       ...link.data,
     },
   });
@@ -166,6 +167,7 @@ export async function setPromotionImage(id: string, key: string | null): Promise
   if (key !== null && !/^covers\/[\w.\-\/]+$/.test(key)) return fail("Upload failed. Please try again.");
   const promo = await db.promotion.findUnique({ where: { id }, select: { imageKey: true } });
   if (!promo) return fail("Promotion not found.");
+  if (key) key = await optimizeCover(key); // resized to a small WebP for visitors
   await db.promotion.update({ where: { id }, data: { imageKey: key } });
   if (promo.imageKey && promo.imageKey !== key && !isSiteImage(promo.imageKey)) await deleteObject(promo.imageKey).catch(() => {});
   refresh();

@@ -102,5 +102,33 @@ export async function deleteObject(key: string | null | undefined) {
   }
 }
 
+/** Reads a stored file into memory (for small files such as cover photos). */
+export async function readObject(key: string): Promise<Buffer> {
+  assertStorageConfigured();
+  if (!usingR2) return fs.readFile(path.join(LOCAL_DIR, key));
+  const res = await s3().send(new GetObjectCommand({ Bucket: R2.bucket, Key: key }));
+  return Buffer.from(await res.Body!.transformToByteArray());
+}
+
+/** Saves a file from memory. `cacheForever`: the file never changes at this address, so browsers may keep it. */
+export async function writeObject(key: string, body: Buffer, contentType: string, opts: { cacheForever?: boolean } = {}) {
+  assertStorageConfigured();
+  if (!usingR2) {
+    const full = path.join(LOCAL_DIR, key);
+    await fs.mkdir(path.dirname(full), { recursive: true });
+    await fs.writeFile(full, body);
+    return;
+  }
+  await s3().send(
+    new PutObjectCommand({
+      Bucket: R2.bucket,
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+      ...(opts.cacheForever ? { CacheControl: "public, max-age=31536000, immutable" } : {}),
+    }),
+  );
+}
+
 export const STORAGE_FREE_BYTES = 10 * 1024 ** 3; // Cloudflare R2 free allowance (~10 GB)
 export const STORAGE_WARN_BYTES = 8 * 1024 ** 3;

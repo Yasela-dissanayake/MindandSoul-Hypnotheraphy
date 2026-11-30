@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import type { ServiceWithOptions } from "@/lib/session-catalog";
+import type { ServiceListItem } from "@/lib/session-catalog";
 import { cheapest } from "@/lib/session-catalog";
 import { classPrice, formatPrice, type Currency } from "@/lib/currency";
 import { coverUrl } from "@/lib/covers";
@@ -8,9 +8,10 @@ import { serviceHref } from "@/lib/site-routes";
 import { cn } from "@/lib/utils";
 import { OfferBadge, WasPrice, promotedCard } from "@/components/site/offer-badge";
 import { discounted } from "@/lib/promotions";
+import { CARD_SIZES, CoverImage } from "@/components/site/cover-image";
 
 /** "1 or 3 sessions", "5-session journey", "6 or 12 sessions", "Single session · 1½ hours". */
-export function packagesLabel(s: Pick<ServiceWithOptions, "options" | "enquiryOnly" | "lengthLabel">) {
+export function packagesLabel(s: Pick<ServiceListItem, "options" | "enquiryOnly" | "lengthLabel">) {
   if (s.enquiryOnly || s.options.length === 0) return "By enquiry";
   const counts = [...new Set(s.options.map((o) => o.sessions))].sort((a, b) => a - b);
   if (counts.length === 1 && counts[0] === 1) return s.lengthLabel ? `Single session · ${s.lengthLabel}` : "Single session";
@@ -28,7 +29,7 @@ export function ServiceCard({
   free = false,
   discount = 0,
 }: {
-  s: ServiceWithOptions;
+  s: ServiceListItem;
   currency: Currency;
   number?: number;
   photo?: boolean;
@@ -51,8 +52,7 @@ export function ServiceCard({
     >
       {promoted && <OfferBadge overlay free={free} discount={discount} label={free ? "Free session" : undefined} />}
       {cover && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={cover} alt="" className="h-48 w-full object-cover" />
+        <CoverImage src={cover} sizes={CARD_SIZES} className="h-48 w-full object-cover" />
       )}
       <div className="flex flex-1 flex-col gap-3 p-6 lg:p-7">
         <div className="flex items-start gap-3">

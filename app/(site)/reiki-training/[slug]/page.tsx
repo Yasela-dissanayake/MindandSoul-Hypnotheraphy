@@ -15,6 +15,7 @@ import { RichText } from "@/components/site/rich-text";
 import { TRACK, classHref, enquiryHref } from "@/lib/site-routes";
 import { upcomingClassTimes } from "@/lib/class-dates";
 import { ClassDates } from "@/components/site/class-dates";
+import { CARD_SIZES, CoverImage } from "@/components/site/cover-image";
 
 export const dynamic = "force-dynamic";
 
@@ -66,8 +67,7 @@ export default async function ClassPage({ params }: { params: Promise<{ slug: st
         <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_24rem] xl:gap-14">
           <div className="min-w-0 space-y-8">
             {cover && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={cover} alt="" className="h-56 w-full rounded-2xl object-cover sm:h-80 lg:h-96" />
+              <CoverImage src={cover} priority sizes="(min-width: 1024px) 800px, 100vw" className="h-56 w-full rounded-2xl object-cover sm:h-80 lg:h-96" />
             )}
             <div className="space-y-3">
               {isBundle && (

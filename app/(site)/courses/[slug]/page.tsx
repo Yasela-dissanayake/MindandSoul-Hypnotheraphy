@@ -11,6 +11,7 @@ import { discounted, getActivePromotion, promoDiscount, promotionLink } from "@/
 import { PromoNote } from "@/components/site/promo-note";
 import { CurrencySwitch } from "@/components/site/currency-switch";
 import { classPrice, formatPrice, viewerCurrency } from "@/lib/currency";
+import { CARD_SIZES, CoverImage } from "@/components/site/cover-image";
 
 export const dynamic = "force-dynamic";
 
@@ -62,8 +63,7 @@ export default async function LearnPackagePage({ params }: { params: Promise<{ s
         <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_24rem] xl:gap-14">
           <div className="space-y-8">
             {coverUrl("package", pkg) && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={coverUrl("package", pkg)!} alt="" className="h-56 w-full rounded-2xl object-cover sm:h-80 lg:h-96" />
+              <CoverImage src={coverUrl("package", pkg)!} priority sizes="(min-width: 1024px) 800px, 100vw" className="h-56 w-full rounded-2xl object-cover sm:h-80 lg:h-96" />
             )}
             <div className="space-y-3">
               <h1 className="font-serif text-4xl text-stone-800">{pkg.title}</h1>

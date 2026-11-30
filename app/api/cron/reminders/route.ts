@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
+import { sameSecret } from "@/lib/rate-limit";
 import { hourIn, todayIn } from "@/lib/dates";
 import { getToday } from "@/lib/plans";
 import { forgetSettings, getSettings } from "@/lib/settings";
@@ -17,7 +18,7 @@ const DIGEST_HOUR = 21;
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
   const authorized = secret
-    ? req.headers.get("authorization") === `Bearer ${secret}`
+    ? sameSecret(req.headers.get("authorization"), `Bearer ${secret}`)
     : process.env.NODE_ENV !== "production";
   if (!authorized) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { TOO_MANY, clientIp, overLimit } from "@/lib/rate-limit";
 import { fulfilPurchase } from "@/lib/learning";
 
 /**
@@ -6,6 +7,7 @@ import { fulfilPurchase } from "@/lib/learning";
  * whether it went through; the Stripe webhook does the same as a backup.
  */
 export async function POST(request: NextRequest) {
+  if (overLimit(`confirm:${clientIp(request.headers)}`, 30, 10 * 60_000)) return NextResponse.json({ ok: false, error: TOO_MANY }, { status: 429 });
   const body = await request.json().catch(() => null);
   const id = typeof body?.paymentIntentId === "string" ? body.paymentIntentId : "";
   if (!/^pi_[A-Za-z0-9_]+$/.test(id)) return NextResponse.json({ ok: false }, { status: 400 });

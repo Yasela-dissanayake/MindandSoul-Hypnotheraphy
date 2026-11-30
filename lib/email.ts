@@ -14,6 +14,17 @@ async function smtpHost(): Promise<{ host: string; servername?: string }> {
   }
 }
 
+/**
+ * Makes text safe to put inside an email's HTML. Everything a client types (name, phone, concerns,
+ * medical notes...) goes through this, so nobody can add their own links or content to an email.
+ */
+function esc(v: unknown): string {
+  return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+// The options sendMail accepts (nodemailer 10 ships its own types and no longer names this one).
+type MailOptions = Parameters<ReturnType<typeof nodemailer.createTransport>["sendMail"]>[0];
+
 const transporter = {
   async get() {
     const { host, servername } = await smtpHost();
@@ -33,7 +44,7 @@ const transporter = {
   async verify() {
     return (await this.get()).verify();
   },
-  async sendMail(options: nodemailer.SendMailOptions) {
+  async sendMail(options: MailOptions) {
     return (await this.get()).sendMail(options);
   },
 };
@@ -146,13 +157,25 @@ export async function sendClientBookingConfirmation({
   concerns: string;
 }) {
   try {
-    const formattedDate = format(new Date(date), "EEEE, MMMM d, yyyy");
+    const formattedDate = esc(format(new Date(date), "EEEE, MMMM d, yyyy"));
     const isInPerson = sessionType === "in-person";
+    const to = clientEmail;
+    const subject = `Booking Confirmed - ${service} Session`;
+    // From here on, only escaped values go into the HTML.
+    clientName = esc(clientName);
+    clientEmail = esc(clientEmail);
+    service = esc(service);
+    time = esc(time);
+    sessionType = esc(sessionType);
+    currency = esc(currency);
+    paymentIntentId = esc(paymentIntentId);
+    concerns = esc(concerns);
+    const amountText = esc(amount);
 
     const mailOptions = {
       from: process.env.SMTP_FROM || process.env.EMAIL_FROM, // booking emails go through Gmail SMTP
-      to: clientEmail,
-      subject: `Booking Confirmed - ${service} Session`,
+      to,
+      subject,
       html: `
         <!DOCTYPE html>
         <html>
@@ -208,7 +231,7 @@ export async function sendClientBookingConfirmation({
                   </div>
                   <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e2e8f0;">
                     <span style="color: #4a5568; font-weight: 600;">Investment:</span>
-                    <span style="color: #2d3748; font-weight: 600;">$${amount} ${currency.toUpperCase()}</span>
+                    <span style="color: #2d3748; font-weight: 600;">$${amountText} ${currency.toUpperCase()}</span>
                   </div>
                   <div style="display: flex; justify-content: space-between; padding: 8px 0;">
                     <span style="color: #4a5568; font-weight: 600;">Payment ID:</span>
@@ -365,14 +388,31 @@ export async function sendPractitionerBookingNotification({
   medicalConditions?: string;
 }) {
   try {
-    const formattedDate = format(new Date(date), "EEEE, MMMM d, yyyy");
+    const formattedDate = esc(format(new Date(date), "EEEE, MMMM d, yyyy"));
     const practitionerEmail =
       process.env.PRACTITIONER_EMAIL || process.env.EMAIL_FROM;
+    // The subject is plain text (no HTML), so it's set before escaping; line breaks are removed.
+    const subject = `New Booking: ${clientName} - ${service}`.replace(/[\r\n]+/g, " ");
+    // From here on, only escaped values go into the HTML.
+    const phoneLink = esc(String(clientPhone ?? "").replace(/[^\d+]/g, ""));
+    clientName = esc(clientName);
+    clientEmail = esc(clientEmail);
+    clientPhone = esc(clientPhone);
+    service = esc(service);
+    time = esc(time);
+    sessionType = esc(sessionType);
+    currency = esc(currency);
+    paymentIntentId = esc(paymentIntentId);
+    concerns = esc(concerns);
+    previousTherapy = previousTherapy ? esc(previousTherapy) : previousTherapy;
+    emergencyContact = emergencyContact ? esc(emergencyContact) : emergencyContact;
+    medicalConditions = medicalConditions ? esc(medicalConditions) : medicalConditions;
+    const amountText = esc(amount);
 
     const mailOptions = {
       from: process.env.SMTP_FROM || process.env.EMAIL_FROM, // booking emails go through Gmail SMTP
       to: practitionerEmail,
-      subject: `New Booking: ${clientName} - ${service}`,
+      subject,
       html: `
         <!DOCTYPE html>
         <html>
@@ -408,7 +448,7 @@ export async function sendPractitionerBookingNotification({
                 <div style="display: grid; gap: 8px;">
                   <p style="margin: 0; color: #4a5568;"><strong>Name:</strong> ${clientName}</p>
                   <p style="margin: 0; color: #4a5568;"><strong>Email:</strong> <a href="mailto:${clientEmail}" style="color: #3b82f6;">${clientEmail}</a></p>
-                  <p style="margin: 0; color: #4a5568;"><strong>Phone:</strong> <a href="tel:${clientPhone}" style="color: #3b82f6;">${clientPhone}</a></p>
+                  <p style="margin: 0; color: #4a5568;"><strong>Phone:</strong> <a href="tel:${phoneLink}" style="color: #3b82f6;">${clientPhone}</a></p>
                   ${
                     emergencyContact
                       ? `<p style="margin: 0; color: #4a5568;"><strong>Emergency Contact:</strong> ${emergencyContact}</p>`
@@ -431,7 +471,7 @@ export async function sendPractitionerBookingNotification({
                       ? "In-Person"
                       : "Online Video Call"
                   }</p>
-                  <p style="margin: 0; color: #4a5568;"><strong>Amount:</strong> $${amount} ${currency.toUpperCase()}</p>
+                  <p style="margin: 0; color: #4a5568;"><strong>Amount:</strong> $${amountText} ${currency.toUpperCase()}</p>
                   <p style="margin: 0; color: #718096; font-size: 14px;"><strong>Payment ID:</strong> ${paymentIntentId}</p>
                 </div>
               </div>
@@ -512,7 +552,7 @@ export async function sendPractitionerBookingNotification({
                   </a>
                 </div>
                 <div style="display: inline-block; margin: 0 10px;">
-                  <a href="tel:${clientPhone}" style="background-color: #10b981; color: white; padding: 10px 20px; text-decoration: none; border-radius: 6px; font-weight: 600;">
+                  <a href="tel:${phoneLink}" style="background-color: #10b981; color: white; padding: 10px 20px; text-decoration: none; border-radius: 6px; font-weight: 600;">
                     Call Client
                   </a>
                 </div>

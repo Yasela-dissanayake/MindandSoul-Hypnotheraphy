@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { HomePromotion } from "@/lib/promotions";
 import { cn } from "@/lib/utils";
+import { CARD_SIZES, CoverImage } from "@/components/site/cover-image";
 
 // The promotion on the home page: a pop-up (once per visitor per promotion) and a section,
 // so anyone who closed the pop-up can still find it.
@@ -73,8 +74,7 @@ export function PromotionPopup({ promotion: p }: { promotion: HomePromotion }) {
     <Dialog open={open} onOpenChange={close}>
       <DialogContent className="max-h-[90vh] max-w-lg gap-0 overflow-y-auto p-0">
         {p.imageUrl && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={p.imageUrl} alt="" className="h-48 w-full object-cover object-[center_25%] sm:h-56 sm:rounded-t-lg" />
+          <CoverImage src={p.imageUrl} sizes="(min-width: 640px) 512px, 100vw" className="h-48 w-full object-cover object-[center_25%] sm:h-56 sm:rounded-t-lg" />
         )}
         <div className="space-y-3 p-6">
           <Badge free={p.free} discount={p.discount} />
@@ -109,8 +109,7 @@ export function PromotionSection({ promotion: p }: { promotion: HomePromotion })
       <div className="container mx-auto px-4">
         <div className="mx-auto grid max-w-5xl overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-sage-200 md:grid-cols-2">
           {p.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={p.imageUrl} alt="" className="h-64 w-full object-cover md:h-full md:min-h-[20rem]" />
+            <CoverImage src={p.imageUrl} sizes="(min-width: 768px) 50vw, 100vw" className="h-64 w-full object-cover md:h-full md:min-h-[20rem]" />
           ) : (
             <div className="flex h-40 items-center justify-center bg-gradient-to-br from-sage-100 to-sage-200 md:h-full">
               {p.free ? <Gift className="h-16 w-16 text-sage-600" aria-hidden /> : <Sparkles className="h-16 w-16 text-sage-600" aria-hidden />}

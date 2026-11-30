@@ -6,6 +6,7 @@ import type { Role, UserStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getUserRow } from "@/lib/request-cache";
 import { verifyPassword } from "@/lib/passwords";
+import { clientIp, overLimit } from "@/lib/rate-limit";
 import { sendMail, welcomeEmail } from "@/lib/mail";
 import { REMEMBER_HOURS, rememberChoice, SHORT_SESSION_HOURS } from "@/lib/remember-me";
 
@@ -61,10 +62,12 @@ providers.push(
   Credentials({
     id: "credentials",
     credentials: { identifier: { label: "Username or email" }, password: { label: "Password", type: "password" } },
-    async authorize(raw) {
+    async authorize(raw, request) {
       const identifier = String(raw?.identifier ?? "").trim().toLowerCase();
       const password = String(raw?.password ?? "");
       if (!identifier || !password) throw new LoginError("invalid");
+      // 20 tries per visitor in 15 minutes: stops password guessing across many accounts.
+      if (request?.headers && overLimit(`login:${clientIp(request.headers)}`, 20, 15 * 60_000)) throw new LoginError("locked");
 
       const user = await db.user.findFirst({ where: { OR: [{ username: identifier }, { email: identifier }] } });
       if (user?.lockedUntil && user.lockedUntil > new Date()) throw new LoginError("locked");

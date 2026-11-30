@@ -184,6 +184,7 @@ export function HomePage({ promotion }: { promotion: HomePromotion | null }) {
                   src="/rangika3.jpeg"
                   alt="Peaceful meditation and hypnotherapy session"
                   fill
+                  priority
                   sizes="(min-width: 1024px) 50vw, 100vw"
                   className="object-cover"
                 />

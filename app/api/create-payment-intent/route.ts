@@ -5,6 +5,7 @@ import { DATE_RE, TIME_RE } from "@/lib/booking";
 import { SlotTakenError, confirmFreeBooking, holdSlot, releaseHold, stripe } from "@/lib/booking-payments";
 import { discounted, freeOptionOf, getActivePromotion, promoDiscount, promotionLink } from "@/lib/promotions";
 import { classPrice } from "@/lib/currency";
+import { TOO_MANY, clientIp, overLimit } from "@/lib/rate-limit";
 import { modesFor, optionLabel, sessionTypeOf } from "@/lib/session-catalog";
 
 const text = (max: number) => z.string().trim().max(max).optional().default("");
@@ -33,6 +34,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Please check your booking details and try again." }, { status: 400 });
   }
   const b = parsed.data;
+  // One visitor can start only a few payments at a time: stops fake holds filling the calendar and
+  // made-up emails claiming every free promotion.
+  const ip = clientIp(request.headers);
+  if (overLimit(`pay-ip:${ip}`, 8, 10 * 60_000) || overLimit(`pay-email:${String(b.email).toLowerCase()}`, 5, 10 * 60_000)) {
+    return NextResponse.json({ error: TOO_MANY }, { status: 429 });
+  }
 
   const option = await db.sessionOption.findUnique({
     where: { id: b.optionId },

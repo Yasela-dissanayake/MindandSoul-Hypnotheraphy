@@ -10,6 +10,7 @@ import { RichText } from "@/components/site/rich-text";
 import { PromoNote } from "@/components/site/promo-note";
 import { discounted, freeOptionOf, promoDiscount, promotionLink, type getActivePromotion } from "@/lib/promotions";
 import { WasPrice } from "@/components/site/offer-badge";
+import { CARD_SIZES, CoverImage } from "@/components/site/cover-image";
 
 type Promo = Awaited<ReturnType<typeof getActivePromotion>>;
 
@@ -149,8 +150,7 @@ export function ServiceDetail({ s, currency, promo }: { s: ServiceWithOptions; c
 
           <div className="min-w-0 space-y-8 lg:col-start-1 lg:row-start-2">
             {cover && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={cover} alt="" className="h-56 w-full rounded-2xl object-cover sm:h-72 lg:h-80" />
+              <CoverImage src={cover} priority sizes="(min-width: 1024px) 800px, 100vw" className="h-56 w-full rounded-2xl object-cover sm:h-72 lg:h-80" />
             )}
             {s.body ? (
               <RichText text={s.body} cta={cta} fold />

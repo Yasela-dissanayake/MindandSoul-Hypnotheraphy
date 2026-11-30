@@ -11,6 +11,7 @@ import { enrollInClass } from "@/lib/class-enroll";
 import { classStudents, notify } from "@/lib/notifications";
 import { blank, fail, refreshAll, type ActionResult } from "./common";
 import { DATE_RE, TIME_RE, perthMoment } from "@/lib/booking";
+import { optimizeCover } from "@/lib/cover-optimize";
 
 // Courses are shared: content added here is seen by every enrolled student.
 
@@ -80,7 +81,7 @@ export async function createCourse(input: z.input<typeof newClassSchema>): Promi
       price: Math.round(d.price * 100),
       priceAed: Math.round(d.priceAed * 100),
       seats: d.seats ?? null,
-      imageKey: d.imageKey ?? null,
+      imageKey: d.imageKey ? await optimizeCover(d.imageKey) : null,
       published: d.published ?? false,
       order: count + 1,
       ...(includeIds.length ? { includes: { connect: includeIds.map((x) => ({ id: x })) } } : {}),
@@ -233,6 +234,7 @@ export async function setCourseCover(id: string, key: string | null): Promise<Ac
   if (key !== null && !/^covers\/[\w.\-\/]+$/.test(key)) return fail("Upload failed. Please try again.");
   const c = await db.course.findUnique({ where: { id }, select: { imageKey: true } });
   if (!c) return fail("Class not found.");
+  if (key) key = await optimizeCover(key); // resized to a small WebP for visitors
   await db.course.update({ where: { id }, data: { imageKey: key } });
   if (c.imageKey && c.imageKey !== key && !isSiteImage(c.imageKey)) await deleteObject(c.imageKey);
   refreshAll();
