@@ -92,12 +92,14 @@ export async function getToday(userId: string, timezone: string) {
 
 /** What a person has: session plans, course enrollments and/or online courses (for navigation). */
 export async function getAreas(userId: string) {
-  const [plans, courses, learning] = await Promise.all([
+  const [plans, courses, learning, groups] = await Promise.all([
     db.plan.count({ where: { userId } }),
     db.enrollment.count({ where: { userId } }),
     db.packageEnrollment.count({ where: { userId, package: { archived: false } } }),
+    // In a group class: Rangika can message the group (the Messages tab).
+    db.enrollment.count({ where: { userId, intakeId: { not: null } } }),
   ]);
-  return { hasSessions: plans > 0, hasCourses: courses > 0, hasLearning: learning > 0 };
+  return { hasSessions: plans > 0, hasCourses: courses > 0, hasLearning: learning > 0, hasMessages: groups > 0 };
 }
 
 /** Can this person open this library item? Their personal file, a session plan item/task, or a course they're enrolled in. */

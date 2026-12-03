@@ -57,7 +57,7 @@ async function linkData(link: string) {
         : kind === "course"
           ? await db.learningPackage.findUnique({ where: { id }, select: { id: true } })
           : null;
-  if (!found) return { ok: false as const, error: "That session, class or course no longer exists." };
+  if (!found) return { ok: false as const, error: "That session, class or healing journey no longer exists." };
   return {
     ok: true as const,
     data: { ...empty, ...(kind === "session" ? { sessionServiceId: id } : kind === "class" ? { courseId: id } : { packageId: id }) },
@@ -67,9 +67,9 @@ async function linkData(link: string) {
 function parse(input: PromotionInput) {
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]?.message ?? "Please check the details." };
-  if (parsed.data.free && !parsed.data.link) return { ok: false as const, error: "To make something free, choose which session, class or course it is." };
+  if (parsed.data.free && !parsed.data.link) return { ok: false as const, error: "To make something free, choose which session, class or healing journey it is." };
   if (parsed.data.discountPercent && !parsed.data.link)
-    return { ok: false as const, error: "To give a discount, choose which session, class or course it's for." };
+    return { ok: false as const, error: "To give a discount, choose which session, class or healing journey it's for." };
   // Free and a discount can't both apply.
   return { ok: true as const, data: { ...parsed.data, discountPercent: parsed.data.free ? null : (parsed.data.discountPercent ?? null) } };
 }

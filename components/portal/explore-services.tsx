@@ -12,7 +12,7 @@ const OFFERS = [
     icon: Brain,
     title: "Clinical Hypnotherapy",
     short: "One-to-one sessions",
-    text: "One-to-one hypnotherapy sessions with Rangika, in person in Perth or online. Book a single session or a package.",
+    text: "One-to-one hypnotherapy sessions with Rangika, in person in Perth or online. Book a single session or a journey.",
     cta: "See hypnotherapy",
   },
   {
@@ -32,12 +32,12 @@ const OFFERS = [
     cta: "See Reiki training",
   },
   {
-    href: "/courses",
+    href: "/self-paced-healing-journeys",
     icon: BookOpen,
-    title: "Courses",
+    title: "Self-Paced Healing Journeys",
     short: "Self-paced, at home",
-    text: "Self-paced courses you can follow at home, at your own pace.",
-    cta: "See courses",
+    text: "Guided healing journeys you can follow at home, at your own pace.",
+    cta: "See healing journeys",
   },
 ];
 
@@ -62,7 +62,7 @@ export function ExploreServices({
           {heading ?? `Welcome${firstName ? `, ${firstName}` : ""}! Here's how Rangika can help`}
         </h2>
         <div className="mt-2 text-stone-600">
-          {intro ?? "Choose a session, training or course below. Once you book or buy, it appears here in your private space straight away."}
+          {intro ?? "Choose a session, training or healing journey below. Once you book or buy, it appears here in your private space straight away."}
         </div>
       </div>
 
@@ -94,7 +94,7 @@ export function ExploreServices({
         </span>
         <span className="flex-1">
           <span className="block font-serif text-lg text-stone-800">Not sure where to start?</span>
-          <span className="text-sm text-stone-600">Tell Rangika what you&apos;d like help with. She&apos;ll get back to you and suggest what suits you best, with a free consultation.</span>
+          <span className="text-sm text-stone-600">Tell Rangika what you&apos;d like help with. She&apos;ll get back to you and suggest what suits you best, with a free 15-minute consultation.</span>
         </span>
         <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-sage-700">
           Ask Rangika <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" aria-hidden />

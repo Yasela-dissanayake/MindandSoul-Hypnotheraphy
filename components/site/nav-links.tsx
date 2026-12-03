@@ -7,7 +7,7 @@ import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // The website's menu, shared by the top bar and the mobile menu, so both show which page you're on.
-// The four service tabs: Clinical Hypnotherapy, Reiki Energy Healing, Reiki Training (Reiki / Animal Reiki), Courses,
+// The four service tabs: Clinical Hypnotherapy, Reiki Energy Healing, Reiki Training (Reiki / Animal Reiki), Self-Paced Healing Journeys,
 // then "About" (About Rangika, Testimonials, Contact) and Client login.
 
 export type NavItem = { href: string; label: string; children?: { href: string; label: string; text?: string }[] };
@@ -23,7 +23,7 @@ export const SITE_NAV: NavItem[] = [
       { href: "/reiki-training/animal", label: "Animal Reiki", text: "Animal Reiki & Communication training" },
     ],
   },
-  { href: "/courses", label: "Courses" },
+  { href: "/self-paced-healing-journeys", label: "Self-Paced Healing Journeys" },
   {
     href: "/about",
     label: "About",

@@ -5,7 +5,7 @@ import type { PromoChoices } from "@/components/admin/promotion-editor";
 
 export async function promotionChoices(): Promise<PromoChoices> {
   const [sessions, classes, courses] = await Promise.all([
-    db.sessionService.findMany({ where: { enquiryOnly: false }, orderBy: [{ order: "asc" }, { title: "asc" }], select: { id: true, title: true, published: true } }),
+    db.sessionService.findMany({ where: { enquiryOnly: false, courseId: null }, orderBy: [{ order: "asc" }, { title: "asc" }], select: { id: true, title: true, published: true } }),
     db.course.findMany({ where: { archived: false }, orderBy: [{ order: "asc" }, { title: "asc" }], select: { id: true, title: true, published: true } }),
     db.learningPackage.findMany({ where: { archived: false }, orderBy: [{ order: "asc" }, { createdAt: "asc" }], select: { id: true, title: true, published: true } }),
   ]);

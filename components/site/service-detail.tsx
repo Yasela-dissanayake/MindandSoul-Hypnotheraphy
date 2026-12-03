@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { ArrowLeft, CalendarCheck, Clock, Globe, MapPin, MessageCircle } from "lucide-react";
+import { ArrowLeft, Clock, Globe, MapPin, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ServiceWithOptions } from "@/lib/session-catalog";
 import { classPrice, formatPrice, type Currency } from "@/lib/currency";
 import { coverUrl } from "@/lib/covers";
-import { CATEGORY, bookingHref, enquiryHref } from "@/lib/site-routes";
+import { CATEGORY, bookingHref, inPersonEnquiryHref, serviceEnquiryHref } from "@/lib/site-routes";
+import { InPersonEnquiry } from "@/components/booking/in-person-enquiry";
 import { CurrencySwitch } from "@/components/site/currency-switch";
 import { RichText } from "@/components/site/rich-text";
 import { PromoNote } from "@/components/site/promo-note";
@@ -28,27 +29,8 @@ export function ServiceDetail({ s, currency, promo }: { s: ServiceWithOptions; c
   const pct = promoted && !s.enquiryOnly ? promoDiscount(promo) : 0;
   const cover = coverUrl("session", s);
   const single = s.options.find((o) => o.sessions === 1 && !o.mode);
-  const enquiry = enquiryHref(s.title);
-
-  const cta = (
-    <div className="flex flex-col gap-3 rounded-2xl bg-white p-5 ring-1 ring-sage-200 sm:flex-row sm:items-center sm:justify-between">
-      <p className="font-serif text-lg text-stone-800">{s.enquiryOnly ? "Let's talk about your team." : "Ready to begin?"}</p>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        {!s.enquiryOnly && s.options.length > 0 && (
-          <Button asChild className="bg-sage-600 text-white hover:bg-sage-700">
-            <a href="#packages">
-              <CalendarCheck className="mr-2 h-4 w-4" /> Book your session
-            </a>
-          </Button>
-        )}
-        <Button asChild variant="outline" className="border-sage-300 text-sage-800 hover:bg-sage-50">
-          <Link href={enquiry}>
-            <MessageCircle className="mr-2 h-4 w-4" /> {s.enquiryOnly ? "Send an enquiry" : "Need more clarity? Send us an enquiry"}
-          </Link>
-        </Button>
-      </div>
-    </div>
-  );
+  // Hypnotherapy: the Free Consultation; corporate, Reiki and Animal Reiki: the General Enquiry.
+  const enquiry = serviceEnquiryHref(s);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-sage-50 to-white">
@@ -73,7 +55,7 @@ export function ServiceDetail({ s, currency, promo }: { s: ServiceWithOptions; c
             )}
             {s.inPerson && (
               <span className="flex items-center gap-1.5">
-                <MapPin className="h-4 w-4 text-sage-600" /> In person in Perth
+                <MapPin className="h-4 w-4 text-sage-600" /> In person in Perth (by enquiry)
               </span>
             )}
             {s.online && (
@@ -115,7 +97,7 @@ export function ServiceDetail({ s, currency, promo }: { s: ServiceWithOptions; c
                         </div>
                         {o.sessions > 1 && !s.enquiryOnly && single && classPrice(single, currency).amount * o.sessions > usual.amount && (
                           <p className="text-xs text-sage-700">
-                            {formatPrice(Math.round(p.amount / o.sessions), p.currency)} per session · save{" "}
+                            Save{" "}
                             {formatPrice(discounted(classPrice(single, currency).amount, pct) * o.sessions - p.amount, p.currency)}
                           </p>
                         )}
@@ -141,10 +123,11 @@ export function ServiceDetail({ s, currency, promo }: { s: ServiceWithOptions; c
               </Button>
               {!s.enquiryOnly && s.options.length > 0 && (
                 <p className="text-xs leading-relaxed text-stone-500">
-                  {s.options.some((o) => o.sessions > 1) && "Packages: you book your first live session at checkout and the rest from your private space, whenever it suits you. "}
-                  Not sure what&apos;s right for you? Ask for a free consultation.
+                  {s.options.some((o) => o.sessions > 1) && "Journeys: you book your first live session at checkout and the rest from your private space, whenever it suits you. "}
+                  Not sure what&apos;s right for you? Ask for a free 15-minute consultation.
                 </p>
               )}
+              {s.inPerson && !s.enquiryOnly && <InPersonEnquiry href={inPersonEnquiryHref(s)} />}
             </div>
           </aside>
 
@@ -153,15 +136,14 @@ export function ServiceDetail({ s, currency, promo }: { s: ServiceWithOptions; c
               <CoverImage src={cover} priority sizes="(min-width: 1024px) 800px, 100vw" className="h-56 w-full rounded-2xl object-cover sm:h-72 lg:h-80" />
             )}
             {s.body ? (
-              <RichText text={s.body} cta={cta} fold />
+              <RichText text={s.body} fold />
             ) : (
               // No page text yet: the older short fields (About + one point per line).
               <RichText
                 text={[s.details ?? "", ...(s.highlights ? ["## How it can help", ...s.highlights.split("\n").filter((l) => l.trim()).map((l) => `- ${l.trim()}`)] : [])].join("\n\n")}
               />
             )}
-            {/* The page text normally places the buttons itself ([[book]]); otherwise they go at the end. */}
-            {!s.body?.includes("[[book]]") && cta}
+            {/* Booking and enquiry buttons live only in the box on the right ("Choose your support"). */}
           </div>
 
         </div>

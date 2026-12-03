@@ -11,10 +11,10 @@ const HOME: Record<Area, { href: string; label: string }> = {
 };
 
 const SITE_LINKS = [
-  { href: "/hypnotherapy", label: "Clinical Hypnotherapy", text: "20 areas of support, in person or online", icon: Sparkles },
+  { href: "/hypnotherapy", label: "Clinical Hypnotherapy", text: "Areas of support, in person or online", icon: Sparkles },
   { href: "/reiki-training", label: "Reiki Training", text: "Usui Reiki and Animal Reiki training", icon: GraduationCap },
-  { href: "/courses", label: "Courses", text: "Self-paced courses to learn at home", icon: BookOpen },
-  { href: "/contact", label: "Contact", text: "Ask a question or book a free chat", icon: Mail },
+  { href: "/self-paced-healing-journeys", label: "Self-Paced Healing Journeys", text: "Guided healing journeys to follow at home", icon: BookOpen },
+  { href: "/contact", label: "Contact", text: "Ask a question or book a free 15-minute consultation", icon: Mail },
 ];
 
 const MESSAGE: Record<Area, string> = {

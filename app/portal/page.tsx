@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Award, CalendarClock, CalendarPlus, CheckCircle2, ClipboardList, GraduationCap, MapPin, MessageCircleQuestion, NotebookPen, Video } from "lucide-react";
+import { Award, BookOpen, CalendarClock, CalendarPlus, CheckCircle2, ClipboardList, GraduationCap, Mail, MapPin, MessageCircleQuestion, NotebookPen, Video } from "lucide-react";
 import { requireClientPage } from "@/lib/authz";
 import { getToday } from "@/lib/plans";
 import { getStudentCourses } from "@/lib/material";
@@ -9,9 +9,16 @@ import { AudioPlayer } from "@/components/portal/audio-player";
 import { TaskList } from "@/components/portal/task-list";
 import { Progress } from "@/components/ui/progress";
 import { AskQuestion } from "@/components/portal/ask-question";
+import { canBookOnline } from "@/lib/session-catalog";
 import { db } from "@/lib/db";
 import { getLearnerPackages } from "@/lib/learning";
 import { BookMore, ExploreServices } from "@/components/portal/explore-services";
+import { NextClassStrip } from "@/components/portal/group-class-panel";
+import { MarkMessageRead } from "@/components/portal/mark-message-read";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** An unread group message from Rangika shows on Today until it's marked as read, or for this long. */
+const MESSAGE_DAYS = 60;
 
 export default async function TodayPage() {
   const user = await requireClientPage();
@@ -29,7 +36,7 @@ export default async function TodayPage() {
         id: true,
         title: true,
         totalSessions: true,
-        sessionService: { select: { published: true, enquiryOnly: true } },
+        sessionService: { select: { published: true, enquiryOnly: true, courseId: true } },
         bookings: { where: { status: "CONFIRMED", recorded: false }, select: { endsAt: true } },
       },
     }),
@@ -44,7 +51,7 @@ export default async function TodayPage() {
   // Sessions left to book and nothing coming up: invite them to choose a time.
   const toBook = livePlans
     .map((p) => ({ ...p, left: Math.max(0, (p.totalSessions ?? 0) - p.bookings.length), next: p.bookings.some((b) => b.endsAt > now) }))
-    .filter((p) => p.left > 0 && !p.next && p.sessionService?.published && !p.sessionService.enquiryOnly);
+    .filter((p) => p.left > 0 && !p.next && canBookOnline(p.sessionService));
   const done = tasks.filter((t) => t.done).length;
   const firstName = user.name?.split(" ")[0];
   const nothing = !hasPlans && livePlans.length === 0 && courses.length === 0 && learning.length === 0;
@@ -78,7 +85,7 @@ export default async function TodayPage() {
       {learning.map((p) => (
         <Link
           key={p.id}
-          href={`/portal/courses/${p.id}`}
+          href={`/portal/self-paced-healing-journeys/${p.id}`}
           className="block space-y-2 rounded-2xl bg-white p-5 ring-1 ring-stone-200 transition hover:ring-sage-300"
         >
           <div className="flex items-center justify-between gap-3">
@@ -224,29 +231,69 @@ export default async function TodayPage() {
           {courses.map((c) => {
             const total = c.course.modules.length;
             return (
-              <Link
-                key={c.enrollmentId}
-                href={`/portal/classes/${c.course.id}`}
-                className="block space-y-2 rounded-2xl bg-white p-4 ring-1 ring-stone-200 transition hover:ring-sage-300"
-              >
-                <div className="flex items-center gap-3">
+              <div key={c.enrollmentId} className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-stone-200">
+                <Link href={`/portal/classes/${c.course.id}`} className="group flex items-center gap-3">
                   <GraduationCap className="h-5 w-5 text-sage-600" />
-                  <span className="flex-1 font-medium text-stone-800">{c.course.title}</span>
+                  <span className="flex-1 font-medium text-stone-800 group-hover:underline">{c.course.title}</span>
                   {c.certificate && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-800">
                       <Award className="h-3.5 w-3.5" /> Certificate ready
                     </span>
                   )}
-                </div>
-                {total > 0 && (
-                  <>
-                    <Progress value={(c.modulesDone / total) * 100} className="h-1.5 bg-sage-100 [&>div]:bg-sage-500" />
-                    <p className="text-xs text-stone-500">
-                      {c.modulesDone} of {total} modules done · Continue →
-                    </p>
-                  </>
+                </Link>
+                {/* Their group's next class day, with the Zoom button, so it's easy to find */}
+                {c.group && c.myDates && c.myDates.length > 0 && (
+                  <NextClassStrip
+                    zoomUrl={c.group.zoomUrl}
+                    days={c.myDates.map((d) => ({ startsAt: d.startsAt.toISOString(), endsAt: d.endsAt.toISOString() }))}
+                  />
                 )}
-              </Link>
+                {/* Rangika's latest unread message to the group, until they mark it as read */}
+                {(() => {
+                  const unread = (c.group?.messages ?? []).filter((x) => !x.read && now.getTime() - x.createdAt.getTime() < MESSAGE_DAYS * DAY_MS);
+                  const m = unread[0];
+                  if (!m) return null;
+                  const more = unread.length - 1;
+                  return (
+                    <div className="space-y-1.5 rounded-xl bg-amber-50/70 p-3 text-sm ring-1 ring-amber-200">
+                      <p className="flex flex-wrap items-center gap-2">
+                        <Mail className="h-4 w-4 text-amber-700" />
+                        <span className="text-xs font-medium uppercase tracking-wide text-amber-800">Message from Rangika</span>
+                        <span className="text-xs text-stone-500">
+                          {m.createdAt.toLocaleDateString("en-AU", { timeZone: user.timezone, day: "numeric", month: "short" })}
+                        </span>
+                        <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-semibold text-white">New</span>
+                      </p>
+                      <p className="font-medium text-stone-800">{m.subject}</p>
+                      <p className="line-clamp-3 whitespace-pre-line text-stone-700">{m.body}</p>
+                      <div className="flex flex-wrap items-center gap-3 pt-1">
+                        <MarkMessageRead messageId={m.id} />
+                        {more > 0 && (
+                          <Link href="/portal/messages" className="text-xs font-medium text-sage-800 underline-offset-2 hover:underline">
+                            {more} more unread message{more === 1 ? "" : "s"} →
+                          </Link>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
+                <div className="flex flex-wrap items-center gap-3">
+                  {total > 0 && (
+                    <div className="min-w-[10rem] flex-1 space-y-1.5">
+                      <Progress value={(c.modulesDone / total) * 100} className="h-1.5 bg-sage-100 [&>div]:bg-sage-500" />
+                      <p className="text-xs text-stone-500">
+                        {c.modulesDone} of {total} module{total === 1 ? "" : "s"} done
+                      </p>
+                    </div>
+                  )}
+                  <Link
+                    href={`/portal/classes/${c.course.id}`}
+                    className="ml-auto inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-sage-800 ring-1 ring-sage-300 transition hover:bg-sage-50"
+                  >
+                    <BookOpen className="h-4 w-4" /> Class material
+                  </Link>
+                </div>
+              </div>
             );
           })}
         </section>

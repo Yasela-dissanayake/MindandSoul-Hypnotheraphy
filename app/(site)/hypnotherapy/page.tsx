@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { serviceListOmit, serviceWithOptions } from "@/lib/session-catalog";
 import { viewerCurrency } from "@/lib/currency";
 import { getActivePromotion, promoDiscount, promotedFirst, promotionLink } from "@/lib/promotions";
-import { enquiryHref } from "@/lib/site-routes";
+import { consultationHref } from "@/lib/site-routes";
 import { CurrencySwitch } from "@/components/site/currency-switch";
 import { ServiceCard } from "@/components/site/service-card";
 import { Expandable } from "@/components/site/expandable";
@@ -68,7 +68,7 @@ export default async function HypnotherapyPage() {
     <div className="min-h-screen bg-stone-50">
       {/* Hero */}
       <section className="relative isolate overflow-hidden">
-        <CoverImage src="/session-covers/clinical-hypnotherapy.jpg" fill priority sizes="100vw" className="-z-10 object-cover" />
+        <CoverImage src="/session-covers/clinical-hypnotherapy-hero.jpg" fill priority sizes="100vw" className="-z-10 object-cover object-[65%_40%]" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-stone-900/80 via-stone-900/60 to-stone-900/30" />
         <div className="container mx-auto px-4 py-20 lg:py-28">
           <div className="max-w-3xl space-y-6 text-white">
@@ -83,7 +83,7 @@ export default async function HypnotherapyPage() {
                 <a href="#areas">Explore areas of support</a>
               </Button>
               <Button asChild size="lg" variant="outline" className="border-white/80 bg-white/10 text-white backdrop-blur-sm hover:bg-white hover:text-stone-800">
-                <Link href={enquiryHref("Clinical Hypnotherapy")}>Send an enquiry</Link>
+                <Link href={consultationHref()}>Send an enquiry</Link>
               </Button>
             </div>
           </div>
@@ -134,7 +134,7 @@ export default async function HypnotherapyPage() {
           </div>
           {areas.length === 0 ? (
             <p className="mx-auto max-w-xl rounded-2xl bg-white p-8 text-center text-stone-600 ring-1 ring-stone-200">
-              Please <Link href={enquiryHref("Clinical Hypnotherapy")} className="text-sage-700 underline">send an enquiry</Link> to book a hypnotherapy session.
+              Please <Link href={consultationHref()} className="text-sage-700 underline">send an enquiry</Link> to book a hypnotherapy session.
             </p>
           ) : (
             <div className="mx-auto grid max-w-7xl gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
@@ -182,7 +182,7 @@ export default async function HypnotherapyPage() {
               </a>
             </Button>
             <Button asChild size="lg" variant="outline" className="border-white bg-transparent text-white hover:bg-sage-700">
-              <Link href={enquiryHref("Clinical Hypnotherapy")}>
+              <Link href={consultationHref()}>
                 <MessageCircle className="mr-2 h-4 w-4" /> Send an enquiry
               </Link>
             </Button>

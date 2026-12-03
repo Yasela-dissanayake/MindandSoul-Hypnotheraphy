@@ -68,7 +68,10 @@ export type CalendarData = {
   rules: Rules;
   hours: WorkingHours[];
   changes: CalendarChange[];
+  /** Everything that takes up her time: session bookings and Reiki Training class days. */
   bookings: BusyBooking[];
+  /** The Reiki Training class days on their own (shown on the admin calendar). */
+  classes: (BusyBooking & { title: string })[];
   today: string;
 };
 
@@ -82,13 +85,19 @@ export const busyWhere = (now = new Date()): Prisma.BookingWhereInput => ({
 
 /** Everything needed to work out free times between two Perth dates. */
 export async function loadCalendar(from: string, to: string, client: Client = db): Promise<CalendarData> {
-  const [rules, hours, changes, bookings] = await Promise.all([
+  const [rules, hours, changes, bookings, classDays] = await Promise.all([
     client === db ? getSettings() : client.settings.findUniqueOrThrow({ where: { id: 1 } }),
     client.workingHours.findMany({ orderBy: [{ weekday: "asc" }, { start: "asc" }] }),
     client.calendarChange.findMany({ where: { fromDate: { lte: to }, toDate: { gte: from } }, orderBy: [{ fromDate: "asc" }, { start: "asc" }] }),
     client.booking.findMany({ where: { date: { gte: from, lte: to }, ...busyWhere() }, select: { date: true, start: true, end: true } }),
+    // Reiki Training class days (scheduled intakes of classes still in use): Rangika is teaching then.
+    client.classDate.findMany({
+      where: { date: { gte: from, lte: to }, intakeId: { not: null }, course: { archived: false } },
+      select: { date: true, start: true, end: true, course: { select: { title: true } } },
+    }),
   ]);
-  return { rules, hours, changes, bookings, today: todayIn(BOOKING_TZ) };
+  const classes = classDays.map((d) => ({ date: d.date, start: d.start, end: d.end, title: d.course.title }));
+  return { rules, hours, changes, bookings: [...bookings, ...classes.map(({ date, start, end }) => ({ date, start, end }))], classes, today: todayIn(BOOKING_TZ) };
 }
 
 export function sessionShape(rules: Rules, mode: BookingMode) {
@@ -133,8 +142,13 @@ export function freeSlots(data: CalendarData, mode: BookingMode, from: string, t
     const seen = new Set<number>();
     const slots: Slot[] = [];
 
-    for (const w of windowsFor(data, mode, date)) {
-      for (let s = toMin(w.start); s + length <= toMin(w.end); s += length + gap) {
+    const windows = windowsFor(data, mode, date);
+    const dayEnd = Math.max(0, ...windows.map((w) => toMin(w.end)));
+    for (const w of windows) {
+      // Rangika's hours can be set times (e.g. 9:00–10:00, 10:30–11:30). A longer session (a 90-minute
+      // regression) may still start at one of them and run on, as long as it ends by the end of her day.
+      const last = toMin(w.end) - toMin(w.start) >= length ? toMin(w.end) - length : toMin(w.start) + length <= dayEnd ? toMin(w.start) : -1;
+      for (let s = toMin(w.start); s <= last; s += length + gap) {
         const e = s + length;
         if (seen.has(s)) continue;
         if (blocked.some(([bs, be]) => overlaps(s, e, bs, be))) continue;

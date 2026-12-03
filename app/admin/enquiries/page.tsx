@@ -13,7 +13,7 @@ import { EnquiryActions } from "@/components/admin/enquiry-actions";
 
 type SP = { show?: string; kind?: string; q?: string };
 
-const KIND_LABEL = { CONSULTATION: "Free consultation", QUESTION: "Question" } as const;
+const KIND_LABEL = { CONSULTATION: "Free consultation", QUESTION: "General enquiry" } as const;
 
 function Chip({ href, active, children }: { href: string; active: boolean; children: ReactNode }) {
   return (
@@ -93,7 +93,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
           Free consultations
         </Chip>
         <Chip href={href({ kind: "QUESTION" })} active={kind === "QUESTION"}>
-          Questions
+          General enquiries
         </Chip>
       </div>
 
@@ -137,7 +137,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
             </thead>
             <tbody>
               {items.map((e) => {
-                const subject = encodeURIComponent(e.kind === "CONSULTATION" ? "Your free consultation request" : e.topic ? `Re: ${e.topic}` : "Your question");
+                const subject = encodeURIComponent(e.kind === "CONSULTATION" ? "Your free consultation request" : e.topic ? `Re: ${e.topic}` : "Your enquiry");
                 const long = (e.message?.length ?? 0) > 160;
                 return (
                   // Open (not yet contacted) enquiries are tinted so they stand out.

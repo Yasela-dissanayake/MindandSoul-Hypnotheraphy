@@ -19,12 +19,12 @@ const untilText = (iso: string) =>
   new Date(iso).toLocaleDateString("en-AU", { timeZone: "Australia/Perth", weekday: "long", day: "numeric", month: "long" });
 
 function callToAction(p: HomePromotion) {
-  if (!p.link) return { href: "/contact#enquiry", label: "Ask Rangika" };
+  if (!p.link) return { href: "/contact?form=enquiry#enquiry", label: "Ask Rangika" };
   if (p.free) {
-    const label = p.link.kind === "session" ? "Book your free session" : p.link.kind === "class" ? "Join the class for free" : "Get the course for free";
+    const label = p.link.kind === "session" ? "Book your free session" : p.link.kind === "class" ? "Join the class for free" : "Get the healing journey for free";
     return { href: p.link.href, label };
   }
-  return { href: p.link.href, label: p.link.kind === "session" ? "See the session" : p.link.kind === "class" ? "See the class" : "See the course" };
+  return { href: p.link.href, label: p.link.kind === "session" ? "See the session" : p.link.kind === "class" ? "See the class" : "See the healing journey" };
 }
 
 function Badge({ free, discount = 0 }: { free: boolean; discount?: number }) {

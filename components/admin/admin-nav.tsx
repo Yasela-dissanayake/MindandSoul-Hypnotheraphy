@@ -25,7 +25,7 @@ const items: (Item | Group)[] = [
       { href: "/admin/sessions/hypnotherapy", label: "Hypnotherapy", icon: ClipboardList, also: ["/admin/plans"], badge: "hypnoQuestions" },
       { href: "/admin/sessions/reiki-healing", label: "Reiki Energy Healing", icon: Sparkles, badge: "reikiQuestions" },
       { href: "/admin/classes", label: "Reiki Training", icon: GraduationCap },
-      { href: "/admin/courses", label: "Courses", icon: BookOpen },
+      { href: "/admin/self-paced-healing-journeys", label: "Self-Paced Healing Journeys", icon: BookOpen },
     ],
   },
   { href: "/admin/promotions", label: "Promotion", icon: Megaphone },

@@ -9,6 +9,8 @@ import { NetworkStatus } from "@/components/network-status";
 const brandFont = Poppins({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-brand", display: "swap" });
 
 export const metadata: Metadata = {
+  // The live site address, so share previews (Facebook, WhatsApp…) link to the right images.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   title: "Mind & Soul Works · Hypnotherapy, Reiki & Healing with Rangika",
   description: "Hypnotherapy, Reiki, Animal Reiki and healing with Rangika, in person in Perth and online.",
   icons: {

@@ -6,7 +6,7 @@ import { requireAdminPage } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { PlanBookingsAdmin } from "@/components/admin/plan-bookings-admin";
 import { AdminBookSession } from "@/components/admin/admin-book-session";
-import { modesFor } from "@/lib/session-catalog";
+import { canBookOnline, modesFor } from "@/lib/session-catalog";
 import { loadLibraryOptions, loadPlansForEditor } from "@/lib/admin-plans";
 import { getSettings } from "@/lib/settings";
 import { addDays, dayNumber, formatDate, todayIn } from "@/lib/dates";
@@ -63,7 +63,7 @@ const TABS = [
   { id: "trackers", label: "Trackers" },
   { id: "uploads", label: "Uploads" },
   { id: "courses", label: "Reiki Training" },
-  { id: "learning", label: "Courses" },
+  { id: "learning", label: "Self-Paced Healing Journeys" },
   { id: "journal", label: "Journal" },
   { id: "progress", label: "Progress" },
   { id: "notes", label: "Private notes" },
@@ -118,10 +118,10 @@ async function ClientHeader({ id, tab }: { id: string; tab: Tab }) {
           {[
             client.plans.length ? `Sessions: ${[...new Set(client.plans.map((p) => serviceLabel(p.service)))].join(", ")}` : "",
             client.enrollments.length ? `Reiki Training: ${client.enrollments.map((e) => e.course.title).join(", ")}` : "",
-            client.learningEnrollments.length ? `Courses: ${client.learningEnrollments.map((e) => e.package.title).join(", ")}` : "",
+            client.learningEnrollments.length ? `Self-Paced Healing Journeys: ${client.learningEnrollments.map((e) => e.package.title).join(", ")}` : "",
           ]
             .filter(Boolean)
-            .join(" · ") || "No sessions, Reiki training or courses yet"}
+            .join(" · ") || "No sessions, Reiki training or healing journeys yet"}
         </p>
       </div>
 
@@ -198,7 +198,7 @@ async function SessionsTab({ clientId, addPlan }: { clientId: string; addPlan: b
         totalSessions: true,
         sessionServiceId: true,
         selfPaced: true,
-        sessionService: { select: { slug: true, published: true, enquiryOnly: true, inPerson: true, online: true } },
+        sessionService: { select: { slug: true, published: true, enquiryOnly: true, inPerson: true, online: true, courseId: true } },
         bookings: {
           where: { status: "CONFIRMED" },
           orderBy: { startsAt: "asc" },
@@ -232,7 +232,7 @@ async function SessionsTab({ clientId, addPlan }: { clientId: string; addPlan: b
               );
             const left = pb.sessionServiceId ? Math.max(0, (pb.totalSessions ?? 0) - pb.bookings.length) : 0;
             const s = pb.sessionService;
-            const canBook = Boolean(s && s.published && !s.enquiryOnly && !plan.completed);
+            const canBook = canBookOnline(s) && !plan.completed;
             const modes = s ? modesFor(s) : [];
             return (
               <PlanBookingsAdmin
@@ -389,13 +389,13 @@ async function LearningTab({ clientId }: { clientId: string }) {
   return (
     <div className="space-y-4">
       {enrollments.length === 0 ? (
-        <p className="rounded-xl bg-stone-50 p-4 text-sm text-stone-600 ring-1 ring-stone-200">No self-paced courses yet. People get them by buying on the website, or you can give one below.</p>
+        <p className="rounded-xl bg-stone-50 p-4 text-sm text-stone-600 ring-1 ring-stone-200">No self-paced healing journeys yet. People get them by buying on the website, or you can give one below.</p>
       ) : (
         <div className="overflow-x-auto rounded-xl bg-white ring-1 ring-stone-200">
           <table className="w-full min-w-[760px] text-sm">
             <thead className="border-b border-stone-200 text-left text-xs uppercase tracking-wide text-stone-500">
               <tr>
-                <th className="px-4 py-3 font-medium">Course</th>
+                <th className="px-4 py-3 font-medium">Healing journey</th>
                 <th className="px-4 py-3 font-medium">Started</th>
                 <th className="w-48 px-4 py-3 font-medium">Progress</th>
                 <th className="px-4 py-3 font-medium">Certificate</th>
@@ -410,7 +410,7 @@ async function LearningTab({ clientId }: { clientId: string }) {
                 return (
                   <tr key={e.id} className="border-b border-stone-100 align-top last:border-0">
                     <td className="px-4 py-3">
-                      <Link href={`/admin/courses/${e.package.id}`} className="font-medium text-stone-800 hover:underline">
+                      <Link href={`/admin/self-paced-healing-journeys/${e.package.id}`} className="font-medium text-stone-800 hover:underline">
                         {e.package.title}
                       </Link>
                       <p className="text-xs text-stone-500">

@@ -27,10 +27,10 @@ export function LessonDoneButton({ packageId, lessonId, done, isLast }: { packag
           const r = await completeLesson(packageId, lessonId);
           if (!r.ok) return void toast.error(r.error);
           if (r.data?.finished) {
-            toast.success("You've finished the course. Well done!");
-            router.push(`/portal/courses/${packageId}`);
+            toast.success("You've finished this healing journey. Well done!");
+            router.push(`/portal/self-paced-healing-journeys/${packageId}`);
           } else if (r.data?.nextLessonId) {
-            router.push(`/portal/courses/${packageId}?lesson=${r.data.nextLessonId}`);
+            router.push(`/portal/self-paced-healing-journeys/${packageId}?lesson=${r.data.nextLessonId}`);
           }
           router.refresh();
         })

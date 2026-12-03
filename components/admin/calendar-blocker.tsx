@@ -190,7 +190,7 @@ export function CalendarBlocker({ today, lastDay, days }: { today: string; lastD
                                 {t12(s.start)} – {t12(s.end)}
                               </span>
                               {b ? (
-                                <span className="truncate text-xs">Booked: {b.name}</span>
+                                <span className="truncate text-xs">{b.name.startsWith("Reiki class:") ? b.name : `Booked: ${b.name}`}</span>
                               ) : off ? (
                                 <span className="flex shrink-0 items-center gap-1 text-xs">
                                   <Ban className="h-3.5 w-3.5" /> Blocked

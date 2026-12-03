@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { BookOpen, Globe, MessageCircle, Sparkles } from "lucide-react";
+import { BookOpen, Globe, GraduationCap, MessageCircle, Sparkles } from "lucide-react";
 import { enquiryHref } from "@/lib/site-routes";
 import { db } from "@/lib/db";
 
@@ -12,8 +12,9 @@ import { classPrice, formatPrice, viewerCurrency } from "@/lib/currency";
 import { CARD_SIZES, CoverImage } from "@/components/site/cover-image";
 
 export const metadata: Metadata = {
-  title: "Courses · Mind & Soul Works",
-  description: "Self-paced courses by Rangika. Learn at home, at your own pace, one lesson at a time.",
+  title: "Self-Paced Healing Journeys · Mind & Soul Works",
+  description:
+    "Self-paced healing journeys and Reiki study packs by Rangika. Recorded hypnotherapy journeys and Reiki Training at home, at your own pace, one lesson at a time.",
 };
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,7 @@ export default async function LearnPage() {
     db.learningPackage.findMany({
       where: { published: true, archived: false },
       orderBy: [{ order: "asc" }, { createdAt: "asc" }],
-      include: { _count: { select: { lessons: true } } },
+      include: { _count: { select: { lessons: true } }, trainings: { where: { archived: false }, select: { id: true }, take: 1 } },
     }),
     getActivePromotion(),
   ]);
@@ -40,7 +41,7 @@ export default async function LearnPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-sage-50 to-white">
-      <h1 className="sr-only">Courses</h1>
+      <h1 className="sr-only">Self-Paced Healing Journeys</h1>
       <section className="container mx-auto px-4 py-16 md:py-20">
         {packages.length === 0 ? (
           // No published courses yet: shown until Rangika publishes one, then the list appears by itself.
@@ -50,22 +51,29 @@ export default async function LearnPage() {
                 <Sparkles className="h-8 w-8 text-sage-600" aria-hidden />
               </span>
               <h2 className="mt-5 font-serif text-4xl text-stone-800 md:text-5xl">Coming Soon!</h2>
-              <p className="mt-3 text-xs font-semibold uppercase tracking-[0.25em] text-sage-700">Self-Paced Recorded Hypnotherapy Journey</p>
+              <p className="mt-3 text-xs font-semibold uppercase tracking-[0.25em] text-sage-700">Self-Paced Healing Journeys</p>
             </div>
             <div className="space-y-6 px-6 py-8 md:px-10">
               <div className="space-y-3 text-stone-600">
                 <p>
-                  Our <strong className="font-medium text-stone-800">Self-Paced Recorded Hypnotherapy Journey</strong> is currently being prepared and will be available soon.
+                  Our <strong className="font-medium text-stone-800">Self-Paced Healing Journeys</strong> are currently being prepared and will be available soon:
+                  recorded hypnotherapy journeys and Reiki Training study packs you can follow at home, at your own pace.
                 </p>
                 <p>Thank you for your patience and interest!</p>
-                <p>In the meantime, you&apos;re welcome to explore our Live Online Sessions or send us an enquiry for more information.</p>
+                <p>In the meantime, you&apos;re welcome to explore our live online sessions and Reiki Training, or send us an enquiry for more information.</p>
               </div>
-              <div className="flex flex-col justify-center gap-3 sm:flex-row">
+              <div className="flex flex-col flex-wrap justify-center gap-3 sm:flex-row">
                 <Link href="/hypnotherapy" className="inline-flex items-center justify-center gap-2 rounded-full bg-sage-600 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-sage-700">
                   <Globe className="h-4 w-4" aria-hidden /> Explore Live Online Sessions
                 </Link>
                 <Link
-                  href={enquiryHref("Self-Paced Recorded Hypnotherapy Journey")}
+                  href="/reiki-training"
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-sage-300 px-6 py-2.5 text-sm font-medium text-sage-800 transition hover:bg-sage-50"
+                >
+                  <GraduationCap className="h-4 w-4" aria-hidden /> Explore Reiki Training
+                </Link>
+                <Link
+                  href={enquiryHref(null, "Self-Paced Healing Journeys")}
                   className="inline-flex items-center justify-center gap-2 rounded-full border border-sage-300 px-6 py-2.5 text-sm font-medium text-sage-800 transition hover:bg-sage-50"
                 >
                   <MessageCircle className="h-4 w-4" aria-hidden /> Send us an enquiry
@@ -81,7 +89,7 @@ export default async function LearnPage() {
               return (
               <Link
                 key={p.id}
-                href={`/courses/${p.slug}`}
+                href={`/self-paced-healing-journeys/${p.slug}`}
                 className={cn(
                   "group flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-stone-200 transition hover:shadow-md hover:ring-sage-300",
                   promoted && promotedCard,
@@ -98,6 +106,11 @@ export default async function LearnPage() {
                   )}
                 </div>
                 <div className="flex flex-1 flex-col gap-2 p-5">
+                  {p.trainings.length > 0 && (
+                    <span className="inline-flex w-fit items-center gap-1 rounded-full bg-sage-100 px-2.5 py-0.5 text-xs font-medium text-sage-800">
+                      <GraduationCap className="h-3.5 w-3.5" /> Reiki Training study pack
+                    </span>
+                  )}
                   <h2 className="font-serif text-xl text-stone-800 group-hover:text-sage-800">{p.title}</h2>
                   {p.summary && <p className="text-sm text-stone-600">{p.summary}</p>}
                   <div className="mt-auto flex items-center justify-between pt-3 text-sm">

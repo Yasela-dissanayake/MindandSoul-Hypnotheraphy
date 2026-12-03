@@ -8,7 +8,7 @@ import { NoAccountDialog } from "@/components/site/no-account-dialog";
 
 export const metadata: Metadata = {
   title: "Get started · Mind & Soul Works",
-  description: "One-to-one sessions, Reiki classes and self-paced courses with Rangika.",
+  description: "One-to-one sessions, Reiki classes and self-paced healing journeys with Rangika.",
   robots: { index: false },
 };
 

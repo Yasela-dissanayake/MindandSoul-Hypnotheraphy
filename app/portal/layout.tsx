@@ -20,12 +20,14 @@ const navData = cache((userId: string) =>
     getAreas(userId),
     db.question.count({ where: { userId, answeredAt: { not: null }, answerSeenAt: null } }),
     db.journalEntry.count({ where: { userId, repliedAt: { not: null }, replySeenAt: null } }),
+    // Rangika's group messages they haven't marked as read.
+    db.classMessage.count({ where: { intake: { enrollments: { some: { userId } } }, reads: { none: { userId } } } }),
   ]),
 );
 
 async function Nav({ userId, variant }: { userId: string; variant: "top" | "bottom" }) {
-  const [areas, newAnswers, newReplies] = await navData(userId); // shared by the top and bottom menus
-  return <PortalNav {...areas} newAnswers={newAnswers} newReplies={newReplies} variant={variant} />;
+  const [areas, newAnswers, newReplies, unreadMessages] = await navData(userId); // shared by the top and bottom menus
+  return <PortalNav {...areas} newAnswers={newAnswers} newReplies={newReplies} unreadMessages={unreadMessages} variant={variant} />;
 }
 
 /** The bell with its unread number (streams in, like the menu). */

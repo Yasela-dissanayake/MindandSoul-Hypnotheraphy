@@ -144,18 +144,18 @@ export async function settleOpenPayments(open: { id: string; paymentIntentId: st
 /** Starts a card payment. The price always comes from the database, never from the browser. */
 export async function startPurchase(input: { packageId: string; name: string; email: string; currency?: "aud" | "aed" }) {
   const pkg = await db.learningPackage.findFirst({ where: { id: input.packageId, published: true, archived: false } });
-  if (!pkg) throw new PurchaseError("This course is not available any more.");
-  if (pkg.price < 50 && !(await promoFor("course", pkg.id)).free) throw new PurchaseError("This course has no price yet.");
+  if (!pkg) throw new PurchaseError("This healing journey is not available any more.");
+  if (pkg.price < 50 && !(await promoFor("course", pkg.id)).free) throw new PurchaseError("This healing journey has no price yet.");
   const email = input.email.trim().toLowerCase();
 
   // Already has it: no need to pay twice.
   const existing = await db.user.findUnique({ where: { email }, select: { learningEnrollments: { where: { packageId: pkg.id }, select: { id: true } } } });
-  if (existing?.learningEnrollments.length) throw new PurchaseError("You already have this course. Please sign in to continue it.", { owned: true });
+  if (existing?.learningEnrollments.length) throw new PurchaseError("You already have this healing journey. Please sign in to continue it.", { owned: true });
   await settleOpenPayments(
     await db.packagePurchase.findMany({ where: { packageId: pkg.id, email, status: "PENDING" }, select: { id: true, paymentIntentId: true } }),
     fulfilPurchase,
     (id) => db.packagePurchase.updateMany({ where: { id, status: "PENDING" }, data: { status: "FAILED" } }),
-    "You've already paid for this course. Please sign in to continue it (your login details were emailed to you).",
+    "You've already paid for this healing journey. Please sign in to continue it (your login details were emailed to you).",
   );
 
   // The price they saw: AED for visitors in the UAE (when the course has one), otherwise AUD.
@@ -181,7 +181,7 @@ export async function startPurchase(input: { packageId: string; name: string; em
       currency: price.currency,
       automatic_payment_methods: { enabled: true },
       receipt_email: email,
-      description: `Online course: ${pkg.title}`,
+      description: `Self-paced healing journey: ${pkg.title}`,
       metadata: { kind: "learning_package", purchase_id: purchase.id, package: pkg.title, client_email: email },
     });
     await db.packagePurchase.update({ where: { id: purchase.id }, data: { paymentIntentId: pi.id } });
@@ -258,7 +258,7 @@ async function completePurchase(purchaseId: string) {
 
   await notifyAdmins({
     kind: "COURSE_SALE",
-    title: `Course bought: ${purchase.name}`,
+    title: `Healing journey bought: ${purchase.name}`,
     body: `${purchase.package.title} · ${purchase.amount === 0 ? "Free (promotion)" : money(purchase.amount, purchase.currency)}`,
     href: "/admin/bookings?tab=learning",
   });

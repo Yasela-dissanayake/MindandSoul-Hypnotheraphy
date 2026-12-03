@@ -89,7 +89,7 @@ export default async function ReikiHealingPage() {
           </p>
           <p>
             Usui Reiki is a traditional Japanese energy healing practice founded by Mikao Usui. It is based on the understanding that energy is an important
-            aspect of our overall wellbeing. Through gentle hands-on / distance healing techniques, Reiki is traditionally practised with the intention of
+            aspect of our overall wellbeing. Through gentle hands-on / distance healing techniques, Reiki is traditionally practiced with the intention of
             supporting relaxation, harmony and energetic wellbeing.
           </p>
           <p>
@@ -169,7 +169,7 @@ export default async function ReikiHealingPage() {
           </div>
           <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-2 lg:grid-cols-3">{animal.map(card)}</div>
           <div className="mx-auto mt-10 flex max-w-3xl flex-col items-center gap-3 text-center">
-            <p className="text-sm text-stone-500">Not sure which is right for your animal?</p>
+            <p className="text-sm text-stone-500">Not sure which type of session is right for your furry friend?</p>
             <Button asChild size="lg" variant="outline" className="border-sage-300 bg-white text-sage-800 hover:bg-sage-50">
               <Link href={enquiryHref("Animal Reiki & Communication")}>
                 <MessageCircle className="mr-2 h-4 w-4" aria-hidden /> Send us an enquiry

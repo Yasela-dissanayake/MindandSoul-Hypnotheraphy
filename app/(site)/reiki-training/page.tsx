@@ -1,3 +1,5 @@
+import Image from "next/image";
+import { CoverImage } from "@/components/site/cover-image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Award, BadgeCheck, BookOpen, HandHeart, MessageCircle, MonitorPlay, PawPrint, Sparkles, Sprout } from "lucide-react";
@@ -56,21 +58,26 @@ export default async function ReikiTrainingPage() {
 
   return (
     <div className="min-h-screen bg-stone-50">
-      {/* Hero */}
-      <section className="bg-gradient-to-br from-sage-100 via-sage-50 to-amber-50 py-16 lg:py-24">
-        <div className="container mx-auto max-w-4xl space-y-6 px-4 text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold uppercase tracking-widest text-sage-800 ring-1 ring-sage-200">
-            <BadgeCheck className="h-4 w-4" aria-hidden /> IPHMA Accredited
+      {/* Hero: Rangika giving a Reiki treatment, darkened so the text stays readable */}
+      <section className="relative isolate overflow-hidden">
+        <CoverImage src="/reiki1.jpeg" fill priority sizes="100vw" className="-z-10 object-cover object-[center_35%]" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-stone-900/75 via-stone-900/60 to-stone-900/75" />
+        <div className="container mx-auto max-w-4xl space-y-6 px-4 py-20 text-center text-white lg:py-28">
+          <span className="inline-flex items-center gap-2 rounded-full bg-white/15 py-1 pl-1 pr-4 text-xs font-semibold uppercase tracking-widest text-white ring-1 ring-white/30 backdrop-blur-sm">
+            <span className="rounded-full bg-white px-2 py-0.5">
+              <Image src="/brand/associations/iphm.webp" alt="IPHM accreditation logo" width={56} height={28} className="h-7 w-auto" />
+            </span>{" "}
+            IPHMA Accredited
           </span>
-          <h1 className="font-serif text-4xl leading-tight text-stone-800 lg:text-6xl">Usui Reiki Training</h1>
-          <p className="text-sm font-semibold uppercase tracking-[0.25em] text-sage-700">Level 1 · Level 2 · Level 3</p>
-          <p className="font-serif text-2xl italic text-sage-800">Discover Reiki. Deepen Your Connection. Embrace Your Journey.</p>
-          <p className="mx-auto max-w-2xl text-lg text-stone-600">Learn the beautiful tradition of Usui Reiki through structured, accredited training with Mind &amp; Soul Works.</p>
+          <h1 className="font-serif text-4xl leading-tight lg:text-6xl">Usui Reiki Training</h1>
+          <p className="text-sm font-semibold uppercase tracking-[0.25em] text-sage-100">Level 1 · Level 2 · Level 3</p>
+          <p className="font-serif text-2xl italic text-sage-50">Discover Reiki. Deepen Your Connection. Embrace Your Journey.</p>
+          <p className="mx-auto max-w-2xl text-lg text-stone-100">Learn the beautiful tradition of Usui Reiki through structured, accredited training with Mind &amp; Soul Works.</p>
           <div className="flex flex-col justify-center gap-3 sm:flex-row">
             <Button asChild size="lg" className="bg-sage-600 text-white hover:bg-sage-700">
               <a href="#levels">See the levels</a>
             </Button>
-            <Button asChild size="lg" variant="outline" className="border-sage-300 bg-white text-sage-800 hover:bg-sage-50">
+            <Button asChild size="lg" variant="outline" className="border-white/80 bg-white/10 text-white backdrop-blur-sm hover:bg-white hover:text-stone-800">
               <Link href="/reiki-training/animal">
                 <PawPrint className="mr-2 h-4 w-4" /> Animal Reiki training
               </Link>
@@ -155,7 +162,7 @@ export default async function ReikiTrainingPage() {
           {classes.length === 0 ? (
             <p className="mx-auto max-w-xl rounded-2xl bg-white p-8 text-center text-stone-600 ring-1 ring-stone-200">
               New class dates are coming soon. Please{" "}
-              <Link href={enquiryHref("Usui Reiki Training")} className="text-sage-700 underline">
+              <Link href={enquiryHref("Reiki Training", "Usui Reiki Training")} className="text-sage-700 underline">
                 send us an enquiry
               </Link>{" "}
               to hear about the next class.
@@ -222,7 +229,7 @@ export default async function ReikiTrainingPage() {
               <a href="#levels">Choose your level</a>
             </Button>
             <Button asChild size="lg" variant="outline" className="border-white bg-transparent text-white hover:bg-sage-700">
-              <Link href={enquiryHref("Usui Reiki Training")}>Need more clarity? Send us an enquiry</Link>
+              <Link href={enquiryHref("Reiki Training", "Usui Reiki Training")}>Need more clarity? Send us an enquiry</Link>
             </Button>
           </div>
         </div>

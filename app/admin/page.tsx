@@ -80,7 +80,7 @@ export default async function AdminOverview() {
               {[
                 sales.sessions && `${sales.sessions} session booking${sales.sessions === 1 ? "" : "s"}`,
                 sales.courses && `${sales.courses} class enrollment${sales.courses === 1 ? "" : "s"}`,
-                sales.learning && `${sales.learning} course purchase${sales.learning === 1 ? "" : "s"}`,
+                sales.learning && `${sales.learning} healing journey purchase${sales.learning === 1 ? "" : "s"}`,
               ]
                 .filter(Boolean)
                 .join(", ")}

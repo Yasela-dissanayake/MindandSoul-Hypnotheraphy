@@ -115,6 +115,7 @@ model User {
   notes               PrivateNote[]
   personalFiles       Resource[]
   reminderLogs        ReminderLog[]
+  classMessageReads   ClassMessageRead[]
   notifications       Notification[]
 }
 
@@ -398,26 +399,86 @@ model Course {
 
   // A bundle (e.g. "Reiki Level 1 & 2") includes other classes: buying it enrolls the student in each of them,
   // so the content is added once, in the individual classes.
-  includes   Course[]    @relation("ClassBundle")
-  includedIn Course[]    @relation("ClassBundle")
+  includes   Course[]      @relation("ClassBundle")
+  includedIn Course[]      @relation("ClassBundle")
   promotions Promotion[]
-  dates      ClassDate[] // the class days, in Perth time
+  dates      ClassDate[] // the class days, in Perth time (each belongs to an intake)
+  intakes    ClassIntake[] // the scheduled runs of this class that students choose from
+
+  // Private 1-to-1 classes: booked on the session calendar like a session package (one booking per class day).
+  privateClasses Boolean          @default(false) // offered on the website
+  privateService SessionService? // the hidden booking service behind it (price, days, hours)
+  // A self-paced study pack for this training (a Self-Paced Healing Journey), offered as the third way to learn.
+  studyPackId    String?
+  studyPack      LearningPackage? @relation(fields: [studyPackId], references: [id], onDelete: SetNull)
 }
 
 // One day of a live Reiki Training class. Rangika enters Perth dates and times; startsAt/endsAt are the
 // real moments, so every visitor sees the time in their own time zone (daylight saving handled).
+/// One scheduled run of a class (e.g. "Level 1, Sat 13 & Sun 14 Feb"): students pick an intake when they enroll,
+/// and its days block Rangika's session calendar.
+// A message Rangika sent to everyone in a group class (e.g. a cancelled or moved class day).
+// Emailed to each student and kept in their portal.
+model ClassMessage {
+  id        String   @id @default(cuid())
+  intakeId  String
+  subject   String
+  body      String
+  sentTo    Int      @default(0) // how many students it was emailed to
+  createdAt DateTime @default(now())
+
+  intake ClassIntake        @relation(fields: [intakeId], references: [id], onDelete: Cascade)
+  reads  ClassMessageRead[]
+
+  @@index([intakeId, createdAt])
+}
+
+/// A student marked a group message as read (it then leaves their Today page and loses its "New" badge).
+model ClassMessageRead {
+  messageId String
+  userId    String
+  readAt    DateTime @default(now())
+
+  message ClassMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+  @@index([userId])
+}
+
+model ClassIntake {
+  id        String   @id @default(cuid())
+  courseId  String
+  seats     Int? // places in this intake; null = no limit
+  note      String? // optional, e.g. "Weekend intake"
+  zoomUrl   String? // the online class link, shown to the group's students in their portal
+  createdAt DateTime @default(now())
+
+  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  dates       ClassDate[]
+  purchases   CoursePurchase[]
+  enrollments Enrollment[]
+  messages    ClassMessage[]
+
+  @@index([courseId])
+}
+
 model ClassDate {
   id       String   @id @default(cuid())
   courseId String
+  intakeId String? // the intake these days belong to
   date     String // Perth date, "YYYY-MM-DD"
   start    String // Perth time, "HH:MM"
   end      String // Perth time, "HH:MM"
   startsAt DateTime
   endsAt   DateTime
 
-  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  course Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  intake ClassIntake? @relation(fields: [intakeId], references: [id], onDelete: Cascade)
 
   @@index([courseId, startsAt])
+  @@index([intakeId])
+  @@index([startsAt])
 }
 
 model CourseModule {
@@ -459,9 +520,11 @@ model Enrollment {
   certificateName String?
   certificateType String?
   certificateAt   DateTime?
+  intakeId        String? // the class dates they attend (a bundle's intake for each class in it)
 
   user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   course   Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  intake   ClassIntake?     @relation(fields: [intakeId], references: [id], onDelete: SetNull)
   progress ModuleProgress[]
 
   @@unique([userId, courseId])
@@ -652,12 +715,22 @@ model ReminderLog {
   @@unique([userId, forDate])
 }
 
+/// A reminder sent before a class day or a session ("tomorrow" or "in 30 minutes"), so each goes out once.
+/// key = "<day|soon>:<class|booking>:<class day or booking id>:<person>".
+model EventReminder {
+  key     String   @id
+  emailed Boolean  @default(false)
+  sentAt  DateTime @default(now())
+
+  @@index([sentAt])
+}
+
 /// A note in the client's portal (the bell at the top): Rangika added material, answered a question,
 /// booked or cancelled a session, and so on. Several of the same kind close together are merged into one.
 model Notification {
   id        String    @id @default(cuid())
   userId    String
-  kind      String // MATERIAL, TASK, TRACKER, PROMPT, ANSWER, JOURNAL_REPLY, SESSION_BOOKED, SESSION_CANCELLED, ZOOM_LINK, PLAN, CLASS, CLASS_MATERIAL, CERTIFICATE, COURSE, LESSON
+  kind      String // MATERIAL, TASK, TRACKER, PROMPT, ANSWER, JOURNAL_REPLY, SESSION_BOOKED, SESSION_CANCELLED, ZOOM_LINK, PLAN, CLASS, CLASS_MATERIAL, CERTIFICATE, COURSE, LESSON, REMINDER
   title     String
   body      String?
   href      String? // where it opens in the portal
@@ -702,6 +775,7 @@ model LearningPackage {
   enrollments PackageEnrollment[]
   purchases   PackagePurchase[]
   promotions  Promotion[]
+  trainings   Course[] // Reiki Trainings that offer this as their self-paced study pack
 }
 
 model LessonSection {
@@ -800,9 +874,11 @@ model CoursePurchase {
   paidAt          DateTime?
   seenAt          DateTime? // Rangika has seen this new enrollment in the dashboard
   timezone        String? // the buyer's device time zone, so the email shows class times in their own time
+  intakeId        String? // the class dates they chose
   createdAt       DateTime       @default(now())
 
-  course Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  course Course       @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  intake ClassIntake? @relation(fields: [intakeId], references: [id], onDelete: SetNull)
 
   @@index([status, createdAt])
 }
@@ -858,6 +934,11 @@ model SessionService {
   options    SessionOption[]
   plans      Plan[]
   promotions Promotion[]
+
+  // Set for a Reiki Training's private 1-to-1 classes: not listed with the sessions (always unpublished),
+  // booked only from that training's page.
+  courseId String? @unique
+  course   Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
 }
 
 /// A single session or a package of sessions for a service, e.g. "5 sessions · AUD 610".

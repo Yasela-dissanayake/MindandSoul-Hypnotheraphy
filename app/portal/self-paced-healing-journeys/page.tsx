@@ -11,20 +11,20 @@ export default async function MyLearningPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-serif text-3xl text-stone-800">My courses</h1>
-        <p className="text-stone-500">Your courses. Work through the lessons in order, at your own pace.</p>
+        <h1 className="font-serif text-3xl text-stone-800">My healing journeys</h1>
+        <p className="text-stone-500">Your self-paced healing journeys. Work through the lessons in order, at your own pace.</p>
       </div>
       {packages.length === 0 ? (
         <p className="rounded-2xl bg-white p-6 text-stone-500 ring-1 ring-stone-200">
-          You don&apos;t have any courses yet.{" "}
-          <Link href="/courses" className="text-sage-700 underline">
-            See the courses
+          You don&apos;t have any healing journeys yet.{" "}
+          <Link href="/self-paced-healing-journeys" className="text-sage-700 underline">
+            See the Self-Paced Healing Journeys
           </Link>
         </p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {packages.map((p) => (
-            <Link key={p.id} href={`/portal/courses/${p.id}`} className="space-y-3 rounded-2xl bg-white p-5 ring-1 ring-stone-200 transition hover:ring-sage-300">
+            <Link key={p.id} href={`/portal/self-paced-healing-journeys/${p.id}`} className="space-y-3 rounded-2xl bg-white p-5 ring-1 ring-stone-200 transition hover:ring-sage-300">
               <div className="flex items-start gap-3">
                 <span className="rounded-xl bg-sage-50 p-2.5 text-sage-700">
                   <BookOpen className="h-5 w-5" />

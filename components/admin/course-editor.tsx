@@ -36,6 +36,7 @@ import {
   updateCourseWebsite,
 } from "@/app/admin/_actions/courses";
 import { useAction } from "./use-action";
+import { EditorTabs } from "./editor-tabs";
 import { ConfirmButton } from "./confirm-button";
 import { KIND_ICON, LibraryPicker } from "./library-picker";
 import { NoteButton, Section } from "./plan-editor";
@@ -359,6 +360,8 @@ type Enrolled = {
   completed: boolean;
   hasCertificate: boolean;
   startedAt: string;
+  /** What they paid on the website for this class (or a bundle with it), e.g. "AUD 325.00": removing them takes that away. */
+  paid?: string | null;
 };
 
 export function CourseStudents({
@@ -402,6 +405,7 @@ export function CourseStudents({
                 {s.name}
                 <span className="block text-xs font-normal text-stone-500">{s.email}</span>
               </Link>
+              {s.paid && <Badge className="bg-stone-100 text-stone-700 hover:bg-stone-100">Paid {s.paid}</Badge>}
               {s.completed && <Badge className="bg-sage-100 text-sage-800 hover:bg-sage-100">Completed</Badge>}
               <span className="text-xs text-stone-500">
                 {totalModules ? `${s.modulesDone}/${totalModules} modules` : ""}
@@ -415,7 +419,12 @@ export function CourseStudents({
               <ConfirmButton
                 label="Remove"
                 title={`Remove ${s.name} from this class?`}
-                description="They'll no longer see the class. Their module ticks and certificate for it are deleted."
+                description={
+                  s.paid
+                    ? `${s.name} paid ${s.paid} on the website for this class. Removing them takes away the class, its material and their group place, and their module ticks and certificate are deleted. Only do this if you've refunded them. To move them to another group, use "Take out" under Group classes instead.`
+                    : "They'll no longer see the class or its material. Their module ticks and certificate for it are deleted."
+                }
+                confirmLabel={s.paid ? "Remove anyway" : "Remove"}
                 onConfirm={() => run(() => unenrollStudent(s.enrollmentId), "Removed from class")}
               />
             </div>
@@ -492,7 +501,17 @@ export function PersonCourses({
 }
 
 /** Price (AUD and AED), dates, details and bundle contents for the class's Reiki Training page, and the publish switch. */
-export function CourseWebsiteForm({ course, classOptions }: { course: EditorCourse; classOptions: { id: string; title: string; isBundle: boolean }[] }) {
+export function CourseWebsiteForm({
+  course,
+  classOptions,
+  cover,
+}: {
+  course: EditorCourse;
+  classOptions: { id: string; title: string; isBundle: boolean }[];
+  /** The cover photo upload, shown as the form's last tab. */
+  cover?: React.ReactNode;
+}) {
+  const [view, setView] = useState("basics");
   const router = useRouter();
   const w = course.website;
   const [f, setF] = useState({
@@ -509,7 +528,6 @@ export function CourseWebsiteForm({ course, classOptions }: { course: EditorCour
     published: w.published,
   });
   const [includeIds, setIncludeIds] = useState<string[]>(course.includes.map((c) => c.id));
-  const [dates, setDates] = useState<ClassDay[]>(w.dates);
   const [slug, setSlug] = useState(w.slug);
   const { pending, run } = useAction();
   // Classes that can go in a bundle: ordinary classes other than this one.
@@ -532,8 +550,6 @@ export function CourseWebsiteForm({ course, classOptions }: { course: EditorCour
           seats: f.seats.trim() === "" ? null : Math.max(0, Math.floor(Number(f.seats))),
           published,
           includeIds,
-          // A bundle uses the days of the classes it includes.
-          dates: includeIds.length ? [] : dates,
         }),
       published && !w.published ? "Published. People can enroll on the website now." : !published && w.published ? "Taken off the website" : "Saved",
       (r) => {
@@ -547,25 +563,14 @@ export function CourseWebsiteForm({ course, classOptions }: { course: EditorCour
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   const toggleInclude = (id: string) => setIncludeIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
 
-  return (
+  const basics = (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="flex items-center gap-2 font-serif text-xl text-stone-800">
-            <Globe className="h-5 w-5 text-sage-600" /> On the website
-          </h2>
-          <p className="text-sm text-stone-500">People can read about this training on the website, pay by card and be enrolled automatically.</p>
-        </div>
-        <span className={`rounded-full px-3 py-1 text-xs font-medium ${f.published ? "bg-sage-100 text-sage-800" : "bg-amber-100 text-amber-900"}`}>
-          {f.published ? "On the website" : "Not on the website"}
-        </span>
-      </div>
       <div className="space-y-1.5">
         <Label htmlFor="cw-track">Shown under (Reiki Training menu)</Label>
         <select
           suppressHydrationWarning
           id="cw-track"
-          className="h-10 w-full rounded-md border border-input bg-white px-3 text-sm sm:w-72"
+          className="block h-10 w-full rounded-md border border-input bg-white px-3 text-sm sm:w-72"
           value={f.track}
           onChange={(e) => setF({ ...f, track: e.target.value as "REIKI" | "ANIMAL" })}
         >
@@ -579,36 +584,24 @@ export function CourseWebsiteForm({ course, classOptions }: { course: EditorCour
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-1.5">
-          <Label htmlFor="cw-price">Price (AUD)</Label>
+          <Label htmlFor="cw-price">Group class price (AUD)</Label>
           <Input id="cw-price" type="number" min={0} step={0.01} placeholder="e.g. 325" value={f.price} onChange={set("price")} />
           <p className="text-xs text-stone-500">Everyone outside the UAE.</p>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="cw-price-aed">Price (AED)</Label>
+          <Label htmlFor="cw-price-aed">Group class price (AED)</Label>
           <Input id="cw-price-aed" type="number" min={2} step={0.01} placeholder="e.g. 800" value={f.priceAed} onChange={set("priceAed")} />
           <p className="text-xs text-stone-500">Visitors in the UAE. Needed before it goes on the website.</p>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="cw-seats">Places left</Label>
+          <Label htmlFor="cw-seats">Places per group</Label>
           <Input id="cw-seats" type="number" min={0} step={1} placeholder="No limit" value={f.seats} onChange={set("seats")} />
+          <p className="text-xs text-stone-500">Filled in for each new group.</p>
         </div>
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="cw-format">Where and how long</Label>
-        <Input id="cw-format" maxLength={120} placeholder="e.g. Online live group class · 2 days, 3 hours each" value={f.format} onChange={set("format")} />
-      </div>
-      {includeIds.length ? (
-        <p className="flex items-start gap-2 rounded-xl bg-stone-50 p-4 text-sm text-stone-600 ring-1 ring-stone-200">
-          <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-sage-600" />
-          This is a bundle, so the website shows the class days of the classes it includes. Add the days in each of those classes.
-        </p>
-      ) : (
-        <ClassDaysEditor dates={dates} onChange={setDates} />
-      )}
-      <div className="space-y-1.5">
-        <Label htmlFor="cw-schedule">Note about dates (optional)</Label>
-        <Input id="cw-schedule" maxLength={200} placeholder="e.g. More dates coming soon. Ask about a private class." value={f.schedule} onChange={set("schedule")} />
-        <p className="text-xs text-stone-500">Shown under the class days, or on its own when there are no days yet.</p>
+        <Input id="cw-format" maxLength={120} placeholder="e.g. Online live class · 2 days, 3 hours each" value={f.format} onChange={set("format")} />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="cw-prereq">Before you join (optional)</Label>
@@ -616,8 +609,25 @@ export function CourseWebsiteForm({ course, classOptions }: { course: EditorCour
         <p className="text-xs text-stone-500">The class people must have completed first. Buyers tick a box to confirm it. Leave empty if anyone can join.</p>
       </div>
       <div className="space-y-1.5">
+        <Label htmlFor="cw-schedule">Note about dates (optional)</Label>
+        <Input id="cw-schedule" maxLength={200} placeholder="e.g. More dates coming soon. Ask about a private class." value={f.schedule} onChange={set("schedule")} />
+        <p className="text-xs text-stone-500">Shown under &ldquo;Group class&rdquo; on the website while there&apos;s no upcoming group.</p>
+      </div>
+      <p className="flex items-start gap-2 rounded-xl bg-stone-50 p-4 text-sm text-stone-600 ring-1 ring-stone-200">
+        <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-sage-600" />
+        <span>
+          Group class days are set on the <span className="font-medium text-stone-800">Group classes</span> tab, and one-to-one classes and their price on the{" "}
+          <span className="font-medium text-stone-800">Private classes</span> tab.
+        </span>
+      </p>
+    </div>
+  );
+
+  const pageText = (
+    <div className="space-y-4">
+      <div className="space-y-1.5">
         <Label htmlFor="cw-details">About this class (website)</Label>
-        <PageTextEditor id="cw-details" rows={10} maxLength={10000} bookButtons={false} value={f.details} onChange={(details) => setF((x) => ({ ...x, details }))} />
+        <PageTextEditor id="cw-details" rows={14} maxLength={10000} bookButtons={false} value={f.details} onChange={(details) => setF((x) => ({ ...x, details }))} />
         <p className="text-xs text-stone-500">What people will learn, who it&apos;s for, what&apos;s included… Leave empty to use the class description.</p>
       </div>
       <div className="space-y-1.5">
@@ -630,28 +640,55 @@ export function CourseWebsiteForm({ course, classOptions }: { course: EditorCour
           value={f.highlights}
           onChange={set("highlights")}
         />
-        <p className="text-xs text-stone-500">
-          Shown as a tick list on the class page. The module names you add above are listed too, under “What you’ll cover”. Places left goes down by one with each
-          payment.
-        </p>
+        <p className="text-xs text-stone-500">Shown as a tick list on the class page. Module names are only shown to enrolled students, in their portal.</p>
       </div>
-      {canBeBundle && bundleChoices.length >= 2 && (
-        <div className="space-y-2 rounded-xl border border-stone-200 p-4">
-          <p className="font-medium text-stone-800">Bundle (optional)</p>
-          <p className="text-xs text-stone-500">
-            Tick two or more classes to sell this as a bundle (e.g. “Reiki Level 1 &amp; 2”). Buying it enrolls the student in each ticked class, so they get each
-            class&apos;s own content and certificate. Changes apply to new enrollments.
-          </p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {bundleChoices.map((c) => (
-              <label key={c.id} className="flex items-center gap-2 text-sm text-stone-700">
-                <input suppressHydrationWarning type="checkbox" checked={includeIds.includes(c.id)} onChange={() => toggleInclude(c.id)} />
-                {c.title}
-              </label>
-            ))}
-          </div>
+    </div>
+  );
+
+  const bundle = canBeBundle && bundleChoices.length >= 2 && (
+    <div className="space-y-2">
+      <p className="text-sm text-stone-500">
+        Tick two or more classes to sell this as a bundle (e.g. “Reiki Level 1 &amp; 2”). Buying it enrolls the student in each ticked class, so they get each
+        class&apos;s own content and certificate. Changes apply to new enrollments.
+      </p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {bundleChoices.map((c) => (
+          <label key={c.id} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-stone-700 ring-1 ring-stone-200">
+            <input suppressHydrationWarning type="checkbox" checked={includeIds.includes(c.id)} onChange={() => toggleInclude(c.id)} />
+            {c.title}
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+
+  const formTabs = ["basics", "text", "bundle"];
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="flex items-center gap-2 font-serif text-xl text-stone-800">
+            <Globe className="h-5 w-5 text-sage-600" /> Website page
+          </h2>
+          <p className="text-sm text-stone-500">What people read on the website before they enroll, and the group class price.</p>
         </div>
-      )}
+        <span className={`rounded-full px-3 py-1 text-xs font-medium ${f.published ? "bg-sage-100 text-sage-800" : "bg-amber-100 text-amber-900"}`}>
+          {f.published ? "On the website" : "Not on the website"}
+        </span>
+      </div>
+      <EditorTabs
+        variant="sub"
+        label="Website page"
+        value={view}
+        onChange={setView}
+        tabs={[
+          { id: "basics", label: "Basics & price", content: basics },
+          { id: "text", label: "Page text", content: pageText },
+          ...(bundle ? [{ id: "bundle", label: "Bundle", count: includeIds.length || null, content: bundle }] : []),
+          ...(cover ? [{ id: "cover", label: "Cover photo", content: cover }] : []),
+        ]}
+      />
+      {formTabs.includes(view) && (
       <div className="flex flex-wrap items-center gap-2">
         <Button disabled={pending} onClick={() => save()} className="bg-sage-600 hover:bg-sage-700">
           {pending ? "Saving…" : "Save"}
@@ -674,6 +711,8 @@ export function CourseWebsiteForm({ course, classOptions }: { course: EditorCour
           </Button>
         )}
       </div>
+      )}
+      {view === "cover" && <p className="text-xs text-stone-500">The photo saves as soon as you upload it.</p>}
     </div>
   );
 }

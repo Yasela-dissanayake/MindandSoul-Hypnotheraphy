@@ -13,7 +13,7 @@ type Result = { ok: true; data?: { nextLessonId: string | null; finished: boolea
 export async function completeLesson(packageId: string, lessonId: string): Promise<Result> {
   const user = await requireClient();
   const lp = await getLearnerPackage(user.id, packageId);
-  if (!lp) return { ok: false, error: "You don't have this course." };
+  if (!lp) return { ok: false, error: "You don't have this healing journey." };
   const lesson = lp.lessons.find((l) => l.id === lessonId);
   if (!lesson) return { ok: false, error: "Lesson not found." };
   if (!lesson.open) return { ok: false, error: "Please finish the lessons before this one first." };
@@ -42,6 +42,6 @@ export async function completeLesson(packageId: string, lessonId: string): Promi
     }
   }
   revalidatePath("/portal", "layout");
-  revalidatePath("/admin/courses");
+  revalidatePath("/admin/self-paced-healing-journeys");
   return { ok: true, data: { nextLessonId: after?.nextLessonId ?? null, finished } };
 }

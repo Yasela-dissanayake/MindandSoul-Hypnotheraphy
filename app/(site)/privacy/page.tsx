@@ -14,7 +14,7 @@ const UPDATED = "22 November 2026";
 
 const SYSTEMS: [what: string, service: string, where: string][] = [
   ["Bookings, appointment details and your client portal (account, questions, journal, tasks and trackers)", "This website's database (Supabase)", "Singapore"],
-  ["Card payments for sessions, classes and courses", "Stripe, through this website's checkout", "United States"],
+  ["Card payments for sessions, classes and self-paced healing journeys", "Stripe, through this website's checkout", "United States"],
   ["Files you upload, or that I share with you, in your portal", "Cloudflare R2 storage", "United States and elsewhere"],
   ["Emails the website sends (booking confirmations and reminders)", "Resend", "United States"],
   ["Website hosting", "Netlify", "United States"],

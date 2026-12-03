@@ -26,7 +26,7 @@ export type UserRow = {
 
 const selectCls = "h-10 rounded-md border border-input bg-white px-3 text-sm";
 
-const KIND_LABEL = { session: "Session", class: "Class", course: "Course" } as const;
+const KIND_LABEL = { session: "Session", class: "Class", course: "Healing journey" } as const;
 
 /**
  * The All users table with its search and filters.
@@ -97,7 +97,7 @@ export function UsersList({ rows, q: initialQ, area, status }: { rows: UserRow[]
           <option value="">Everyone</option>
           <option value="sessions">Session clients</option>
           <option value="courses">Class students</option>
-          <option value="learning">Course students</option>
+          <option value="learning">Healing journey learners</option>
         </select>
         <select suppressHydrationWarning value={status} onChange={(e) => reload({ status: e.target.value })} className={selectCls} aria-label="Status">
           <option value="active">Active</option>
@@ -117,7 +117,7 @@ export function UsersList({ rows, q: initialQ, area, status }: { rows: UserRow[]
             <thead className="border-b border-stone-200 text-left text-xs uppercase tracking-wide text-stone-500">
               <tr>
                 <th className="px-4 py-3 font-medium">Name</th>
-                <th className="px-4 py-3 font-medium">Sessions / classes / courses</th>
+                <th className="px-4 py-3 font-medium">Sessions / classes / healing journeys</th>
                 <th className="px-4 py-3 font-medium">Started</th>
                 <th className="px-4 py-3 font-medium">Last active</th>
                 <th className="px-4 py-3 font-medium">Today</th>

@@ -41,12 +41,25 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: TOO_MANY }, { status: 429 });
   }
 
+  // In-person sessions are arranged by enquiry, not booked and paid for online.
+  if (b.mode === "IN_PERSON") {
+    return NextResponse.json({ error: "In-person sessions are available by enquiry. Please complete our Enquiry Form." }, { status: 400 });
+  }
   const option = await db.sessionOption.findUnique({
     where: { id: b.optionId },
-    include: { service: { include: { options: { orderBy: [{ order: "asc" }, { sessions: "asc" }] } } } },
+    include: {
+      service: {
+        include: {
+          options: { orderBy: [{ order: "asc" }, { sessions: "asc" }] },
+          course: { select: { privateClasses: true, published: true, archived: true } },
+        },
+      },
+    },
   });
   const service = option?.service;
-  if (!option || !service || !service.published || service.enquiryOnly) {
+  // A Reiki Training's private classes are sold while Rangika offers them (their service is never "published").
+  const onSale = service?.courseId ? Boolean(service.course?.privateClasses && service.course.published && !service.course.archived) : service?.published;
+  if (!option || !service || !onSale || service.enquiryOnly) {
     return NextResponse.json({ error: "This session can't be booked online any more. Please refresh the page." }, { status: 409 });
   }
   if (!modesFor(service, option).includes(b.mode)) {

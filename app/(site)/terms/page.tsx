@@ -70,10 +70,10 @@ export default function TermsPage() {
               <h4 className="font-semibold text-gray-900">Booking Policy</h4>
               <ul className="list-disc list-inside text-gray-700 space-y-2 ml-4">
                 <li>
-                  All bookings must be made through our online booking system
+                  Online sessions are booked through our online booking system
                 </li>
                 <li>Payment is required at the time of booking</li>
-                <li>In-person sessions are available on Saturdays only</li>
+                <li>In-person sessions are available by enquiry: please complete our Enquiry Form and we&apos;ll arrange a time with you</li>
                 <li>Online sessions are available Monday through Saturday</li>
                 <li>No sessions are available on Sundays</li>
               </ul>

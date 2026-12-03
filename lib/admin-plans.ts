@@ -76,10 +76,33 @@ export async function loadCourseForEditor(courseId: string) {
       _count: { select: { enrollments: true, purchases: { where: { status: "PAID" } } } },
       includes: { select: { id: true, title: true }, orderBy: { order: "asc" } },
       includedIn: { select: { id: true, title: true }, orderBy: { order: "asc" } },
-      dates: { orderBy: { startsAt: "asc" }, select: { date: true, start: true, end: true } },
+      intakes: {
+        orderBy: { createdAt: "asc" },
+        include: {
+          dates: { orderBy: { startsAt: "asc" }, select: { date: true, start: true, end: true, startsAt: true } },
+          // The group's students (a bundle's students are enrolled in each of its classes: listed once).
+          enrollments: { distinct: ["userId"], orderBy: { startedAt: "asc" }, select: { user: { select: { id: true, name: true, email: true } } } },
+          messages: { orderBy: { createdAt: "desc" }, take: 20, select: { id: true, subject: true, body: true, sentTo: true, createdAt: true } },
+        },
+      },
     },
   });
   if (!c) return null;
+  // Class dates soonest first; ones that have finished go to the end.
+  const now = Date.now();
+  const intakes = c.intakes
+    .map((i) => ({
+      id: i.id,
+      seats: i.seats,
+      note: i.note ?? "",
+      zoomUrl: i.zoomUrl ?? "",
+      dates: i.dates.map(({ date, start, end }) => ({ date, start, end })),
+      firstAt: i.dates[0]?.startsAt.toISOString() ?? null,
+      past: i.dates.length > 0 && i.dates[i.dates.length - 1].startsAt.getTime() < now,
+      students: i.enrollments.map((e) => ({ id: e.user.id, name: e.user.name || e.user.email, email: e.user.email })),
+      messages: i.messages.map((m) => ({ ...m, createdAt: m.createdAt.toISOString() })),
+    }))
+    .sort((a, b) => Number(a.past) - Number(b.past) || (a.firstAt ?? "").localeCompare(b.firstAt ?? ""));
   return {
     id: c.id,
     title: c.title,
@@ -95,8 +118,6 @@ export async function loadCourseForEditor(courseId: string) {
       details: c.details ?? "",
       format: c.format ?? "",
       schedule: c.schedule ?? "",
-      // The class days, in Perth time ("YYYY-MM-DD", "HH:MM").
-      dates: c.dates,
       price: c.price,
       priceAed: c.priceAed,
       prerequisite: c.prerequisite ?? "",
@@ -105,6 +126,8 @@ export async function loadCourseForEditor(courseId: string) {
       seats: c.seats,
       published: c.published,
     },
+    // The scheduled class dates students choose from (Perth time).
+    intakes,
     // A bundle enrolls students in these classes instead of having content of its own.
     includes: c.includes,
     includedIn: c.includedIn,

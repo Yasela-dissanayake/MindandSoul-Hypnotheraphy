@@ -14,8 +14,8 @@ export function GiveCourse({ userId, courses }: { userId: string; courses: { id:
   if (!courses.length) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <select suppressHydrationWarning value={pick} onChange={(e) => setPick(e.target.value)} className="h-10 min-w-0 flex-1 rounded-md border border-input bg-white px-3 text-sm sm:max-w-sm" aria-label="Course">
-        <option value="">Give them a course…</option>
+      <select suppressHydrationWarning value={pick} onChange={(e) => setPick(e.target.value)} className="h-10 min-w-0 flex-1 rounded-md border border-input bg-white px-3 text-sm sm:max-w-sm" aria-label="Healing journey">
+        <option value="">Give them a healing journey…</option>
         {courses.map((c) => (
           <option key={c.id} value={c.id}>
             {c.title}
@@ -25,9 +25,9 @@ export function GiveCourse({ userId, courses }: { userId: string; courses: { id:
       <Button
         className="h-10 bg-sage-600 hover:bg-sage-700"
         disabled={!pick || pending}
-        onClick={() => run(() => grantLearningPackage(userId, pick), "Course added. It's in their private space now.", (r) => r.ok && setPick(""))}
+        onClick={() => run(() => grantLearningPackage(userId, pick), "Healing journey added. It's in their private space now.", (r) => r.ok && setPick(""))}
       >
-        <Plus className="mr-1.5 h-4 w-4" /> Give course
+        <Plus className="mr-1.5 h-4 w-4" /> Give healing journey
       </Button>
     </div>
   );
@@ -39,11 +39,11 @@ export function RemoveCourse({ enrollmentId, title }: { enrollmentId: string; ti
   return (
     <ConfirmButton
       icon
-      label="Remove course"
+      label="Remove healing journey"
       title={`Remove "${title}" from this person?`}
       description="They'll no longer see it. Their lesson progress and certificate for it are deleted. Payments are not refunded here."
       confirmLabel="Remove"
-      onConfirm={() => run(() => revokeLearningPackage(enrollmentId), "Course removed")}
+      onConfirm={() => run(() => revokeLearningPackage(enrollmentId), "Healing journey removed")}
     />
   );
 }

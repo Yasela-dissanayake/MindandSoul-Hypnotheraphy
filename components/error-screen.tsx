@@ -107,8 +107,8 @@ export function ErrorScreen({ error, reset, area = "site" }: { error: Error & { 
         {area === "site" && kind === "other" && (
           <p className="text-sm text-stone-500">
             Need help now? Email{" "}
-            <a href="mailto:mindandsoulworks@gmail.com" className="text-sage-700 underline">
-              mindandsoulworks@gmail.com
+            <a href="mailto:mindandsoulworksau@gmail.com" className="text-sage-700 underline">
+              mindandsoulworksau@gmail.com
             </a>
             .
           </p>

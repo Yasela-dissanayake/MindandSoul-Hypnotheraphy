@@ -29,6 +29,7 @@ export type NotificationKind =
   | "CERTIFICATE"
   | "COURSE"
   | "LESSON"
+  | "REMINDER"
   // For Rangika (admin)
   | "NEW_BOOKING"
   | "CLASS_SALE"

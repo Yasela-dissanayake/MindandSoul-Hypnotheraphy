@@ -17,6 +17,9 @@ export type ServiceWithOptions = Prisma.SessionServiceGetPayload<{ include: type
 export const serviceListOmit = { body: true, details: true, highlights: true } satisfies Prisma.SessionServiceOmit;
 export type ServiceListItem = Prisma.SessionServiceGetPayload<{ include: typeof serviceWithOptions; omit: typeof serviceListOmit }>;
 
+/** A Reiki Training's private classes can be bought: Rangika offers them and the training is on the website. */
+export const privateClassesOpen = { privateClasses: true, published: true, archived: false } satisfies Prisma.CourseWhereInput;
+
 /** Services shown on the website, in Rangika's order. */
 export function loadPublishedServices() {
   return db.sessionService.findMany({ where: { published: true }, orderBy: [{ order: "asc" }, { title: "asc" }], include: serviceWithOptions });
@@ -33,9 +36,18 @@ export const sessionTypeOf = (mode: BookingMode) => (mode === "IN_PERSON" ? "in-
 
 export const MODE_TEXT: Record<BookingMode, string> = { IN_PERSON: "In person (Perth)", DISTANCE: "Online / distance" };
 
-/** "Single session" / "5-session package" style label with the count. */
+/** "Single session" / "5-session journey" style label with the count. */
 export function optionLabel(o: { title: string; sessions: number }) {
-  return o.title || (o.sessions === 1 ? "Single session" : `${o.sessions}-session package`);
+  return o.title || (o.sessions === 1 ? "Single session" : `${o.sessions}-session journey`);
+}
+
+/**
+ * Whether a client's remaining sessions can be booked online: a published service, or the private classes of a
+ * Reiki Training (their hidden service is never published; students keep booking their days even if Rangika
+ * stops offering new private classes).
+ */
+export function canBookOnline(s: { published: boolean; enquiryOnly: boolean; courseId: string | null } | null | undefined) {
+  return Boolean(s && (s.published || s.courseId) && !s.enquiryOnly);
 }
 
 /** The lowest price among a service's options (for "From AUD 140"). */

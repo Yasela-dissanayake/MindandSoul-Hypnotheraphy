@@ -248,11 +248,8 @@ export async function sendClientBookingConfirmation({
                   <h3 style="color: #2d3748; margin: 0 0 15px 0; font-size: 16px;">📍 Location & Directions</h3>
                   <p style="color: #4a5568; margin: 0 0 10px 0; line-height: 1.5;">
                     <strong>Mind &amp; Soul Works</strong><br>
-                    Perth Healthcare Centre<br>
-                    Ground floor<br>
-                    Shop 2/1260<br>
-                    Hay Street<br>
-                    West Perth WA 6005<br>
+                    Victoria Park<br>
+                    Perth, WA, 6100<br>
                     Australia
                   </p>
     
@@ -301,10 +298,10 @@ export async function sendClientBookingConfirmation({
                 <h3 style="color: #2d3748; margin: 0 0 15px 0; font-size: 16px;">Need to Contact Us?</h3>
                 <p style="color: #4a5568; margin: 0 0 10px 0;">
                   📞 <strong>Phone:</strong> +61 429 940 130<br>
-                  📧 <strong>Email:</strong> mindandsoulworks@gmail.com
+                  📧 <strong>Email:</strong> mindandsoulworksau@gmail.com
                 </p>
                 <p style="color: #718096; margin: 0; font-size: 14px;">
-                  Office Hours: Monday-Friday 8:00 AM - 6:00 PM
+                  Practice Hours: Monday - Saturday 9:00 AM - 6:30 PM
                 </p>
               </div>
 
@@ -325,7 +322,7 @@ export async function sendClientBookingConfirmation({
             <!-- Footer -->
             <div style="background-color: #2d3748; padding: 20px 30px; text-align: center;">
               <p style="color: #a0aec0; margin: 0; font-size: 14px;">
-                Mind &amp; Soul Works | Perth Healthcare Centre, Ground floor, Shop 2/1260, Hay Street, West Perth WA 6005, Australia
+                Mind &amp; Soul Works | Victoria Park, Perth, WA, 6100, Australia
               </p>
               <p style="color: #718096; margin: 10px 0 0 0; font-size: 12px;">
                 This email was sent regarding your booking confirmation. Please keep this email for your records.

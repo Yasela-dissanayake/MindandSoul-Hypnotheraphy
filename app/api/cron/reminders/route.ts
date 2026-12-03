@@ -5,10 +5,13 @@ import { hourIn, todayIn } from "@/lib/dates";
 import { getToday } from "@/lib/plans";
 import { forgetSettings, getSettings } from "@/lib/settings";
 import { digestEmail, PRACTITIONER_EMAIL, reminderEmail, sendMail } from "@/lib/mail";
+import { sendEventReminders } from "@/lib/event-reminders";
 
-// Runs every hour (vercel.json). Vercel sends "Authorization: Bearer $CRON_SECRET".
-// 1. Daily reminders: clients whose local time = their reminder hour and who have unfinished tasks.
-// 2. Daily digest to Rangika (when "one summary per day" is chosen), at 9 pm her time.
+// Runs every 5 minutes: on Netlify from netlify/functions/reminders.mts, on Vercel from vercel.json.
+// Both send "Authorization: Bearer $CRON_SECRET".
+// 1. Class and session reminders: the day before and 30 minutes before (lib/event-reminders.ts).
+// 2. Daily reminders: clients whose local time = their reminder hour and who have unfinished tasks (once a day).
+// 3. Daily digest to Rangika (when "one summary per day" is chosen), at 9 pm her time (once a day).
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -24,6 +27,12 @@ export async function GET(req: NextRequest) {
 
   const now = new Date();
   const settings = await getSettings();
+  let classReminders = 0;
+  try {
+    classReminders = await sendEventReminders(now);
+  } catch (e) {
+    console.error("Class and session reminders failed:", e);
+  }
   let reminders = 0;
 
   const clients = await db.user.findMany({
@@ -82,5 +91,5 @@ export async function GET(req: NextRequest) {
     forgetSettings();
   }
 
-  return NextResponse.json({ ok: true, reminders, digest });
+  return NextResponse.json({ ok: true, classReminders, reminders, digest });
 }

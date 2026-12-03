@@ -100,7 +100,7 @@ export function NewClassForm({ classOptions }: { classOptions: { id: string; tit
               priceAed: Number(f.priceAed),
               seats: f.seats.trim() === "" ? null : Math.max(0, Math.floor(Number(f.seats))),
               imageKey: cover?.key ?? null,
-              dates: isBundle ? [] : dates,
+              dates,
               includeIds,
               published: f.published,
             }),
@@ -157,7 +157,7 @@ export function NewClassForm({ classOptions }: { classOptions: { id: string; tit
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="nc-format">Where and how long</Label>
-            <Input id="nc-format" maxLength={120} placeholder="e.g. Online live group class · 2 days, 3 hours each" value={f.format} onChange={set("format")} />
+            <Input id="nc-format" maxLength={120} placeholder="e.g. Online live class · 2 days, 3 hours each" value={f.format} onChange={set("format")} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="nc-prereq">Before you join (optional)</Label>
@@ -165,17 +165,18 @@ export function NewClassForm({ classOptions }: { classOptions: { id: string; tit
             <p className="text-xs text-stone-500">The class people must have completed first. Buyers tick a box to confirm it.</p>
           </div>
         </div>
-        {isBundle ? (
-          <p className="rounded-xl bg-stone-50 p-4 text-sm text-stone-600 ring-1 ring-stone-200">
-            This is a bundle, so the website shows the class days of the classes it includes.
-          </p>
-        ) : (
+        {/* The first run of the class. More class dates can be added on the class's page; students choose one when they enroll. */}
+        <div className="space-y-1.5">
           <ClassDaysEditor dates={dates} onChange={setDates} />
-        )}
+          <p className="text-xs text-stone-500">
+            These become the first group intake students can choose{isBundle ? " for the whole bundle" : ""}. You can add more intakes, private classes and a
+            study pack later on the class&apos;s page.
+          </p>
+        </div>
         <div className="space-y-1.5">
           <Label htmlFor="nc-schedule">Note about dates (optional)</Label>
           <Input id="nc-schedule" maxLength={200} placeholder="e.g. More dates coming soon. Ask about a private class." value={f.schedule} onChange={set("schedule")} />
-          <p className="text-xs text-stone-500">Shown under the class days, or on its own when there are no days yet.</p>
+          <p className="text-xs text-stone-500">Shown under &ldquo;Group class&rdquo; on the website while there&apos;s no upcoming group intake.</p>
         </div>
       </section>
 

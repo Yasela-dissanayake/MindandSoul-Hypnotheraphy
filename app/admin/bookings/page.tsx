@@ -26,7 +26,7 @@ const TABS: { id: Tab; label: string; icon: typeof Sparkles }[] = [
   { id: "hypnotherapy", label: "Hypnotherapy", icon: ClipboardList },
   { id: "reiki", label: "Reiki Energy Healing", icon: Sparkles },
   { id: "courses", label: "Reiki Training", icon: GraduationCap },
-  { id: "learning", label: "Courses", icon: BookOpen },
+  { id: "learning", label: "Self-Paced Healing Journeys", icon: BookOpen },
 ];
 const TAB_IDS = TABS.map((t) => t.id);
 
@@ -253,7 +253,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
               <Person userId={p.userId} name={p.name} email={p.email} />
             </td>
             <td className="min-w-[13rem] px-4 py-3">
-              <Link href={`/admin/courses/${p.package.id}`} className="text-stone-700 hover:underline">
+              <Link href={`/admin/self-paced-healing-journeys/${p.package.id}`} className="text-stone-700 hover:underline">
                 {p.package.title}
               </Link>
             </td>
@@ -475,9 +475,9 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
     });
     body =
       purchases.length === 0 ? (
-        <Empty>{q ? `No course purchases match "${q}".` : "No one has bought a course yet."}</Empty>
+        <Empty>{q ? `No healing journey purchases match "${q}".` : "No one has bought a healing journey yet."}</Empty>
       ) : (
-        <Table head={["Paid on", "Learner", "Course", "Amount", "Account", "Actions"]} minWidth="min-w-[860px]">
+        <Table head={["Paid on", "Learner", "Healing journey", "Amount", "Account", "Actions"]} minWidth="min-w-[860px]">
           {purchases.map((p) => {
             const isNew = !p.seenAt;
             return (
@@ -490,7 +490,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
                   <Person userId={p.userId} name={p.name} email={p.email} />
                 </td>
                 <td className="min-w-[12rem] px-4 py-3">
-                  <Link href={`/admin/courses/${p.package.id}`} className="text-stone-700 hover:underline">
+                  <Link href={`/admin/self-paced-healing-journeys/${p.package.id}`} className="text-stone-700 hover:underline">
                     {p.package.title}
                   </Link>
                 </td>
@@ -556,11 +556,11 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
               defaultValue={q}
               placeholder={
                 tab === "all"
-                  ? "Search by name, email, phone, session, class or course"
+                  ? "Search by name, email, phone, session, class or healing journey"
                   : tab === "courses"
                     ? "Search by name, email or class"
                     : tab === "learning"
-                      ? "Search by name, email or course"
+                      ? "Search by name, email or healing journey"
                       : "Search by name, email, phone or session"
               }
               className="h-10 w-full rounded-lg border border-stone-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-sage-400 focus:ring-2 focus:ring-sage-100"

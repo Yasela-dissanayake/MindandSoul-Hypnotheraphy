@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
   let minutes: number | null = null;
   const slug = sp.get("service");
   if (slug) {
-    const service = await db.sessionService.findFirst({ where: { slug, published: true, enquiryOnly: false }, select: { minutes: true, inPerson: true, online: true } });
+    const service = await db.sessionService.findFirst({ where: { slug, enquiryOnly: false, OR: [{ published: true }, { courseId: { not: null } }] }, select: { minutes: true, inPerson: true, online: true } });
     if (!service) return NextResponse.json({ error: "Unknown service" }, { status: 404 });
     if ((mode === "IN_PERSON" && !service.inPerson) || (mode === "DISTANCE" && !service.online)) {
       return NextResponse.json({ timezone: BOOKING_TZ, mode, days: {} }, { headers: { "Cache-Control": "no-store" } });

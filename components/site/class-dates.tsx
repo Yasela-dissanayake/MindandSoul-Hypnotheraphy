@@ -11,7 +11,7 @@ const PERTH = "Australia/Perth";
  * The visitor's own time zone. The page is first drawn in Perth time (the server can't know where they are),
  * then switches to their device's zone, so daylight saving in Sydney, Melbourne etc. is always right.
  */
-function useViewerTz(fallback = PERTH) {
+export function useViewerTz(fallback = PERTH) {
   const [tz, setTz] = useState(fallback);
   useEffect(() => {
     try {
@@ -62,7 +62,7 @@ export function ClassDates({ dates, note, className }: { dates: ClassTime[]; not
         })}
       </ul>
       <p className="text-xs text-stone-500" suppressHydrationWarning>
-        Shown in {zoneLabel(tz)}.{tz !== PERTH && " Daylight saving is already taken into account."}
+        Shown in {zoneLabel(tz)}.
       </p>
       {note && <p className="text-xs text-stone-500">{note}</p>}
     </div>

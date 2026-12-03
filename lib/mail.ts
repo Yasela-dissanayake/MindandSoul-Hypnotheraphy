@@ -254,9 +254,9 @@ export function packagePurchasedEmail(opts: { name: string; packageTitle: string
     ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;background:#f8f4ea;border-radius:8px;font-family:Arial,sans-serif;font-size:15px">
 <tr><td style="padding:12px 16px 4px;color:#78716c">Username</td><td style="padding:12px 16px 4px"><strong>${escapeHtml(opts.login.username)}</strong></td></tr>
 <tr><td style="padding:4px 16px 12px;color:#78716c">Password</td><td style="padding:4px 16px 12px"><strong>${escapeHtml(opts.login.password)}</strong></td></tr></table>`
-    : `<p style="margin:0 0 16px">Sign in as usual (with Google or your username and password). You'll find it under <strong>My courses</strong>.</p>`;
+    : `<p style="margin:0 0 16px">Sign in as usual (with Google or your username and password). You'll find it under <strong>My healing journeys</strong>.</p>`;
   return {
-    subject: `Your course is ready: ${opts.packageTitle}`,
+    subject: `Your healing journey is ready: ${opts.packageTitle}`,
     html: layout(
       `<p style="margin:0 0 16px">${escapeHtml(hello)}</p>${paragraphs(intro)}${details}${button(url, "Sign in and start")}${
         opts.login ? `<p style="margin:0;color:#78716c;font-size:14px">You can change your password after signing in, under Profile.</p>` : ""
@@ -266,7 +266,7 @@ export function packagePurchasedEmail(opts: { name: string; packageTitle: string
 
 ${intro}
 
-${opts.login ? `Username: ${opts.login.username}\nPassword: ${opts.login.password}` : "Sign in as usual (with Google or your username and password). You'll find it under My courses."}
+${opts.login ? `Username: ${opts.login.username}\nPassword: ${opts.login.password}` : "Sign in as usual (with Google or your username and password). You'll find it under My healing journeys."}
 
 Sign in: ${url}`,
   };
@@ -274,11 +274,11 @@ Sign in: ${url}`,
 
 /** To Rangika: someone bought a package. */
 export function packageSoldEmail(opts: { name: string; email: string; packageTitle: string; amount: string; userId: string }) {
-  const url = `${SITE_URL}/admin/courses`;
+  const url = `${SITE_URL}/admin/self-paced-healing-journeys`;
   return {
     subject: `New sale: ${opts.packageTitle}`,
     html: layout(
-      `<p style="margin:0 0 16px"><strong>${escapeHtml(opts.name)}</strong> (${escapeHtml(opts.email)}) bought <strong>${escapeHtml(opts.packageTitle)}</strong> for ${escapeHtml(opts.amount)}.</p><p style="margin:0 0 16px">Their account and access were set up automatically.</p>${button(url, "Open Independent Learning")}`,
+      `<p style="margin:0 0 16px"><strong>${escapeHtml(opts.name)}</strong> (${escapeHtml(opts.email)}) bought <strong>${escapeHtml(opts.packageTitle)}</strong> for ${escapeHtml(opts.amount)}.</p><p style="margin:0 0 16px">Their account and access were set up automatically.</p>${button(url, "Open Self-Paced Healing Journeys")}`,
     ),
     text: `${opts.name} (${opts.email}) bought ${opts.packageTitle} for ${opts.amount}.\nTheir account and access were set up automatically.\n\n${url}`,
   };
@@ -286,7 +286,7 @@ export function packageSoldEmail(opts: { name: string; email: string; packageTit
 
 /** To Rangika: a learner finished every lesson and is waiting for their certificate. */
 export function packageFinishedEmail(opts: { name: string; packageTitle: string }) {
-  const url = `${SITE_URL}/admin/courses#finished`;
+  const url = `${SITE_URL}/admin/self-paced-healing-journeys#finished`;
   return {
     subject: `${opts.name} finished ${opts.packageTitle}`,
     html: layout(
@@ -299,7 +299,7 @@ export function packageFinishedEmail(opts: { name: string; packageTitle: string 
 /** To the learner: Rangika uploaded their certificate. */
 export function packageCertificateEmail(opts: { name?: string | null; packageTitle: string; packageId: string }) {
   const hello = `Hello${opts.name ? ` ${opts.name}` : ""},`;
-  const url = `${SITE_URL}/portal/courses/${opts.packageId}`;
+  const url = `${SITE_URL}/portal/self-paced-healing-journeys/${opts.packageId}`;
   return {
     subject: `Your certificate for ${opts.packageTitle}`,
     html: layout(
@@ -363,7 +363,7 @@ export function courseSoldEmail(opts: { name: string; email: string; phone?: str
   return {
     subject: `New enrollment: ${opts.courseTitle}`,
     html: layout(
-      `<p style="margin:0 0 16px"><strong>${escapeHtml(opts.name)}</strong> (${escapeHtml(contact)}) paid ${escapeHtml(opts.amount)} for <strong>${escapeHtml(opts.courseTitle)}</strong>.</p><p style="margin:0 0 16px">They've been enrolled automatically. ${escapeHtml(seats)}</p>${button(url, "Open Courses")}`,
+      `<p style="margin:0 0 16px"><strong>${escapeHtml(opts.name)}</strong> (${escapeHtml(contact)}) paid ${escapeHtml(opts.amount)} for <strong>${escapeHtml(opts.courseTitle)}</strong>.</p><p style="margin:0 0 16px">They've been enrolled automatically. ${escapeHtml(seats)}</p>${button(url, "Open Reiki Training")}`,
     ),
     text: `${opts.name} (${contact}) paid ${opts.amount} for ${opts.courseTitle}.\nThey've been enrolled automatically. ${seats}\n\n${url}`,
   };
@@ -385,20 +385,20 @@ export function enquiryEmail(opts: {
     ["Email", opts.email],
     ["Phone", opts.phone],
     ["Prefers", opts.contactMethod],
-    [consult ? "Would like to work on" : "Subject", opts.topic],
+    [consult ? "Would like support with" : "Enquiry about", opts.topic],
   ].filter(([, v]) => v) as [string, string][];
-  const subject = consult ? `Free consultation request: ${opts.name}` : `New question from ${opts.name}`;
+  const subject = consult ? `Free consultation request: ${opts.name}` : `New enquiry from ${opts.name}`;
   return {
     subject,
     html: layout(
-      `<p style="margin:0 0 16px"><strong>${escapeHtml(opts.name)}</strong> ${consult ? "asked for a free consultation" : "sent a question"} on the website.</p>` +
+      `<p style="margin:0 0 16px"><strong>${escapeHtml(opts.name)}</strong> ${consult ? "asked for a free consultation" : "sent a general enquiry"} on the website.</p>` +
         `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;font-family:Arial,sans-serif;font-size:14px">${rows
           .map(([k, v]) => `<tr><td style="padding:2px 12px 2px 0;color:#78716c">${k}</td><td style="padding:2px 0">${escapeHtml(v)}</td></tr>`)
           .join("")}</table>` +
         (opts.message ? `<p style="margin:0 0 16px;white-space:pre-line">${escapeHtml(opts.message)}</p>` : "") +
         button(url, "Open in your dashboard"),
     ),
-    text: `${opts.name} ${consult ? "asked for a free consultation" : "sent a question"} on the website.\n\n${rows.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n${opts.message ?? ""}\n\n${url}`,
+    text: `${opts.name} ${consult ? "asked for a free consultation" : "sent a general enquiry"} on the website.\n\n${rows.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n${opts.message ?? ""}\n\n${url}`,
   };
 }
 
@@ -485,7 +485,7 @@ export function sessionBookedEmail(opts: SessionMail & { login?: { username: str
   const footer = opts.recorded ? "Any questions? Simply reply to this email." : "Need to change the time? Simply reply to this email.";
   const left =
     opts.sessionsLeft > 0
-      ? `You have ${opts.sessionsLeft} more session${opts.sessionsLeft === 1 ? "" : "s"} in your package. Book ${opts.sessionsLeft === 1 ? "it" : "them"} whenever it suits you from your private space (My sessions → Book your next session).`
+      ? `You have ${opts.sessionsLeft} more session${opts.sessionsLeft === 1 ? "" : "s"} in your journey. Book ${opts.sessionsLeft === 1 ? "it" : "them"} whenever it suits you from your private space (My sessions → Book your next session).`
       : "";
   const url = `${SITE_URL}/login`;
   const login = opts.login
@@ -540,7 +540,7 @@ export function sessionBookedAdminEmail(
           ["Where", opts.inPerson ? "In person" : "Online / distance"],
         ] as [string, string][])),
     ...(opts.clientTimezone ? ([["Client's time zone", opts.clientTimezone.replace(/_/g, " ")]] as [string, string][]) : []),
-    ["Payment", opts.paid ?? "Booked with a session left in their package"],
+    ["Payment", opts.paid ?? "Booked with a session left in their journey"],
     ...(opts.sessionsLeft > 0 ? ([["Still to book", `${opts.sessionsLeft} session${opts.sessionsLeft === 1 ? "" : "s"}`]] as [string, string][]) : []),
   ];
   const notes: [string, string | null | undefined][] = [
@@ -559,5 +559,89 @@ export function sessionBookedAdminEmail(
       .filter(([, v]) => v?.trim())
       .map(([k, v]) => `${k}:\n${v}`)
       .join("\n\n")}\n\n${url}`,
+  };
+}
+
+/** Rangika added someone to a group class from the dashboard (e.g. from their private classes). */
+export function classAddedEmail(opts: { name: string; courseTitle: string; group: string; zoomUrl?: string | null }) {
+  const hello = `Hello ${opts.name},`;
+  const intro = `Rangika has added you to the ${opts.courseTitle} group class: ${opts.group} (Perth time). Your class days, the class link and any messages from Rangika are in your private space under My Reiki training.`;
+  const url = `${SITE_URL}/portal/classes`;
+  return {
+    subject: `You've joined the group class: ${opts.courseTitle}`,
+    html: layout(`<p style="margin:0 0 16px">${escapeHtml(hello)}</p>${paragraphs(intro)}${button(url, "See your class days")}`),
+    text: `${hello}\n\n${intro}\n\nSee your class days: ${url}`,
+  };
+}
+
+/**
+ * A reminder before a group class day, a private class day or a session: the day before ("tomorrow"/"today")
+ * or 30 minutes before. Online ones carry the class link when Rangika has added it.
+ */
+export function eventReminderEmail(opts: {
+  name: string;
+  /** e.g. "Reiki Level 1 – Shoden group class (day 1 of 2)" or "Clinical Hypnotherapy session". */
+  what: string;
+  /** Date and time as the reader sees it, with their zone, e.g. "Sat, 6 Feb, 9:00 am – 12:00 pm (Perth time)". */
+  when: string;
+  /** "soon" = starts in about 30 minutes; otherwise "today" / "tomorrow" (in the reader's zone). */
+  timing: "soon" | "today" | "tomorrow";
+  inPerson: boolean;
+  zoomUrl?: string | null;
+  /** Where it is in their private space. */
+  portalPath: string;
+}) {
+  const hello = `Hello ${opts.name},`;
+  const lead =
+    opts.timing === "soon"
+      ? `A quick reminder: your ${opts.what} starts in about 30 minutes.`
+      : `A friendly reminder: your ${opts.what} is ${opts.timing}.`;
+  const where = opts.inPerson
+    ? "In person in Perth. Rangika will have confirmed the address with you; reply to this email if you need it again."
+    : opts.zoomUrl
+      ? opts.timing === "soon"
+        ? "Online. Use the button below to join a few minutes early."
+        : "Online. Your class link is below and in your private space."
+      : "Online. Your link will be in your private space before it starts.";
+  const rows: [string, string][] = [
+    ["What", opts.what],
+    ["When", opts.when],
+    ["Where", where],
+  ];
+  const portal = `${SITE_URL}${opts.portalPath}`;
+  const join = !opts.inPerson && opts.zoomUrl ? opts.zoomUrl : null;
+  const tip = opts.timing === "soon" || opts.inPerson ? "" : "Find a quiet, comfortable place where you won't be disturbed, and have some water nearby.";
+  const subject =
+    opts.timing === "soon" ? `Starting in 30 minutes: ${opts.what}` : `Reminder: ${opts.what} ${opts.timing === "today" ? "today" : "tomorrow"}`;
+  return {
+    subject,
+    html: layout(
+      `<p style="margin:0 0 16px">${escapeHtml(hello)}</p>${paragraphs(lead)}${detailRows(rows)}${tip ? paragraphs(tip) : ""}${
+        join ? button(join, "Join the class on Zoom") : button(portal, "Open your private space")
+      }<p style="margin:0;color:#78716c;font-size:14px">Can't make it? Simply reply to this email and let Rangika know.</p>`,
+    ),
+    text: `${hello}
+
+${lead}
+
+${rows.map(([k, v]) => `${k}: ${v}`).join("\n")}
+${tip ? `\n${tip}\n` : ""}
+${join ? `Join on Zoom: ${join}` : `Your private space: ${portal}`}
+
+Can't make it? Simply reply to this email and let Rangika know.`,
+  };
+}
+
+/** A message Rangika sent to everyone in a group class (a cancelled or moved class day, what to prepare…). */
+export function classMessageEmail(opts: { name: string; courseTitle: string; group: string; subject: string; body: string }) {
+  const hello = `Hello ${opts.name},`;
+  const about = `About your ${opts.courseTitle} group class (${opts.group}, Perth time):`;
+  const url = `${SITE_URL}/portal/classes`;
+  return {
+    subject: `${opts.subject} · ${opts.courseTitle}`,
+    html: layout(
+      `<p style="margin:0 0 16px">${escapeHtml(hello)}</p><p style="margin:0 0 16px;color:#57534e;font-size:14px">${escapeHtml(about)}</p>${paragraphs(opts.body)}<p style="margin:0 0 16px">Warm regards,<br>Rangika</p>${button(url, "See your class days")}`,
+    ),
+    text: `${hello}\n\n${about}\n\n${opts.body}\n\nWarm regards,\nRangika\n\nSee your class days: ${url}`,
   };
 }

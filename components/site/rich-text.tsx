@@ -9,6 +9,7 @@ import { ContentTabs } from "@/components/site/content-tabs";
  *
  *   ## Heading            a section heading
  *   ### Smaller heading   e.g. "Option 1 — 5-Session Self-Paced Recorded Journey"
+ *   #### Small heading    stays inside the tab above it (e.g. "What's Included" under the 3-session option)
  *   - A point             a ticked list (a line "- **Title:** text" shows the title in bold)
  *   > A highlighted line  a soft green box, for a quote or "Ideal for: ..."
  *   **bold**  *italic*  [link text](/contact)
@@ -21,7 +22,7 @@ import { ContentTabs } from "@/components/site/content-tabs";
  */
 
 type Block =
-  | { kind: "h2" | "h3" | "p" | "quote"; text: string }
+  | { kind: "h2" | "h3" | "h4" | "p" | "quote"; text: string }
   | { kind: "list"; items: string[] }
   | { kind: "cta" };
 
@@ -44,6 +45,9 @@ export function parseRichText(src: string): Block[] {
     if (/^\[\[book\]\]$/i.test(line)) {
       flush();
       blocks.push({ kind: "cta" });
+    } else if (line.startsWith("#### ")) {
+      flush();
+      blocks.push({ kind: "h4", text: line.slice(5) });
     } else if (line.startsWith("### ")) {
       flush();
       blocks.push({ kind: "h3", text: line.slice(4) });
@@ -200,12 +204,13 @@ function subsections(blocks: Block[]): Group[] {
   return out;
 }
 
-/** "Session 1 — Understanding Your Stress" → tab "Session 1", panel heading "Understanding Your Stress". */
+/** "Session 1 — Understanding Your Stress" → tab "Session 1", panel heading "Understanding Your Stress".
+ *  "1-Session Journey — 1-Session Stress … Journey" → tab "1-Session Journey" (a tab name is up to 20 characters). */
 /** "2. Creating a Peaceful Space" → tab "Step 2", panel heading "Creating a Peaceful Space". */
 function splitHeading(h: string): { label: string; title: string | null } {
   const step = h.match(/^(\d{1,2})\.\s+(.+)$/);
   if (step) return { label: `Step ${step[1]}`, title: step[2] };
-  const m = h.match(/^(.{1,14}?)\s+[—–-]\s+(.+)$/);
+  const m = h.match(/^(.{1,20}?)\s+[—–-]\s+(.+)$/);
   return m ? { label: m[1], title: m[2] } : { label: h, title: null };
 }
 
@@ -266,6 +271,12 @@ function renderBlock(b: Block, i: number, cta: React.ReactNode) {
         <h3 key={i} className="pt-2 font-serif text-xl text-sage-800">
           <Inline text={b.text} />
         </h3>
+      );
+    case "h4":
+      return (
+        <h4 key={i} className="pt-3 font-serif text-lg text-stone-800">
+          <Inline text={b.text} />
+        </h4>
       );
     case "quote":
       return (

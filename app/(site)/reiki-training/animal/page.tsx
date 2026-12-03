@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { BadgeCheck, Ear, HandHeart, Heart, PawPrint, Sparkles, Users } from "lucide-react";
@@ -22,7 +23,7 @@ export const dynamic = "force-dynamic";
 // Page text from "website content revised" (Animal Reiki & Communication Training).
 const OFFER = [
   { icon: Sparkles, title: "Usui Reiki Level 1 & 2", text: "Learn the foundations of Usui Reiki and develop your personal energy practice through training and attunements." },
-  { icon: Ear, title: "Animal Communication Training", text: "Learn to develop intuitive awareness, explore how animals communicate and practise connecting with them beyond words." },
+  { icon: Ear, title: "Animal Communication Training", text: "Learn to develop intuitive awareness, explore how animals communicate and practice connecting with them beyond words." },
   { icon: PawPrint, title: "Animal Reiki Training", text: "Learn the gentle practice of Reiki for animals, with an emphasis on presence, respect, choice and creating a calm, supportive environment." },
   { icon: Sparkles, title: "Attunements & Development", text: "Explore intuitive development through guided experiences, attunements and practical learning." },
   { icon: HandHeart, title: "Practice Sessions", text: "Continue learning through practical exercises, shared experiences, group practice and supportive feedback." },
@@ -52,22 +53,22 @@ export default async function AnimalReikiTrainingPage() {
     <div className="min-h-screen bg-stone-50">
       {/* Hero */}
       <section className="relative isolate overflow-hidden">
-        <CoverImage src="/session-covers/animal-communication.jpg" fill priority sizes="100vw" className="-z-10 object-cover" />
+        <CoverImage src="/session-covers/animal-reiki-training-hero.jpg" fill priority sizes="100vw" className="-z-10 object-cover object-[60%_center]" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-stone-900/80 via-stone-900/55 to-stone-900/25" />
         <div className="container mx-auto px-4 py-20 lg:py-28">
           <div className="max-w-3xl space-y-6 text-white">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-white ring-1 ring-white/30 backdrop-blur-sm">
-              <BadgeCheck className="h-4 w-4" aria-hidden /> IPHMA Accredited
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 py-1 pl-1 pr-4 text-xs font-semibold uppercase tracking-widest text-white ring-1 ring-white/30 backdrop-blur-sm">
+              <span className="rounded-full bg-white px-2 py-0.5"><Image src="/brand/associations/iphm.webp" alt="IPHM accreditation logo" width={56} height={28} className="h-7 w-auto" /></span> IPHMA Accredited
             </span>
             <h1 className="font-serif text-4xl leading-tight lg:text-6xl">Animal Reiki &amp; Communication Training</h1>
             <p className="font-serif text-xl italic text-sage-100">Building Deeper Connections Between Humans and Animals</p>
-            <p className="text-lg text-stone-100">5 days, 3 hours each · Live online group training</p>
+            <p className="text-lg text-stone-100">5 days, 3 hours each · Live online training</p>
             <div className="flex flex-col gap-3 sm:flex-row">
               <Button asChild size="lg" className="bg-sage-600 text-white hover:bg-sage-700">
-                <a href="#training">See the training</a>
+                <a href="#training">Explore Training</a>
               </Button>
               <Button asChild size="lg" variant="outline" className="border-white/80 bg-white/10 text-white backdrop-blur-sm hover:bg-white hover:text-stone-800">
-                <Link href="/reiki-training">Usui Reiki levels</Link>
+                <Link href="/reiki-training">Explore Usui Reiki Levels</Link>
               </Button>
             </div>
           </div>
@@ -134,7 +135,7 @@ export default async function AnimalReikiTrainingPage() {
           {classes.length === 0 ? (
             <p className="mx-auto max-w-xl rounded-2xl bg-stone-50 p-8 text-center text-stone-600 ring-1 ring-stone-200">
               New dates are coming soon. Please{" "}
-              <Link href={enquiryHref("Animal Reiki & Communication Training")} className="text-sage-700 underline">
+              <Link href={enquiryHref("Reiki Training", "Animal Reiki & Communication Training")} className="text-sage-700 underline">
                 send us an enquiry
               </Link>{" "}
               to hear about the next training.
@@ -174,7 +175,7 @@ export default async function AnimalReikiTrainingPage() {
               <a href="#training">Book your place</a>
             </Button>
             <Button asChild size="lg" variant="outline" className="border-sage-300 text-sage-800 hover:bg-sage-50">
-              <Link href={enquiryHref("Animal Reiki & Communication Training")}>Need more clarity? Send us an enquiry</Link>
+              <Link href={enquiryHref("Reiki Training", "Animal Reiki & Communication Training")}>Need more clarity? Send us an enquiry</Link>
             </Button>
           </div>
         </div>

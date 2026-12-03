@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CheckCircle2, Globe, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SlotPicker } from "@/components/booking/slot-picker";
+import { InPersonEnquiry } from "@/components/booking/in-person-enquiry";
 import { bookPackageSession } from "@/app/portal/session-booking-actions";
 import { bookSessionForClient } from "@/app/admin/_actions/client-sessions";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,7 @@ export function BookPackageSession({
   modes,
   left,
   forClient,
+  inPersonHref,
   onDone,
 }: {
   planId: string;
@@ -31,6 +33,8 @@ export function BookPackageSession({
   modes: Mode[];
   left: number;
   forClient?: string;
+  /** Clients: in-person sessions are arranged by enquiry, so "In person" shows this form link instead of times. */
+  inPersonHref?: string;
   onDone?: () => void;
 }) {
   const [mode, setMode] = useState<Mode | null>(modes.length === 1 ? modes[0] : null);
@@ -116,7 +120,11 @@ export function BookPackageSession({
           </div>
         </div>
       )}
-      {mode && <SlotPicker serviceSlug={serviceSlug} mode={mode} date={date} slot={slot} onDate={setDate} onSlot={setSlot} reloadKey={reload} />}
+      {mode === "IN_PERSON" && inPersonHref ? (
+        <InPersonEnquiry href={inPersonHref} />
+      ) : (
+        mode && <SlotPicker serviceSlug={serviceSlug} mode={mode} date={date} slot={slot} onDate={setDate} onSlot={setSlot} reloadKey={reload} />
+      )}
       {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800 ring-1 ring-red-200">{error}</p>}
       {slot && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl bg-white p-4 ring-1 ring-stone-200">

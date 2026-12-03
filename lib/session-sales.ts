@@ -5,7 +5,8 @@ import { formatPrice } from "@/lib/currency";
 import { PRACTITIONER_EMAIL, sendMail, sessionBookedAdminEmail, sessionBookedEmail, sessionCancelledEmail } from "@/lib/mail";
 import { BOOKING_TZ, freeSlots, loadCalendar } from "@/lib/booking";
 import { isValidTimezone, todayIn } from "@/lib/dates";
-import { modesFor, optionLabel, sessionTypeOf } from "@/lib/session-catalog";
+import { canBookOnline, modesFor, optionLabel, sessionTypeOf } from "@/lib/session-catalog";
+import { enrollInClass } from "@/lib/class-enroll";
 import { notifyAdmins } from "@/lib/notifications";
 
 // One-to-one sessions: every client is looked after individually.
@@ -62,6 +63,8 @@ export async function attachPaidBooking(bookingId: string) {
         },
       });
   await db.booking.update({ where: { id: b.id }, data: { userId: user.id, planId: plan.id } });
+  // Private classes of a Reiki Training: the student also gets the training's material and certificate.
+  if (service.courseId) await enrollInClass(user.id, service.courseId, { reopen: true });
   return { login, userId: user.id, planId: plan.id };
 }
 
@@ -133,7 +136,7 @@ export async function planStartAfterCancel(booking: { planId: string | null; dat
 export async function sendSessionCancelledEmail(bookingId: string) {
   const b = await db.booking.findUnique({
     where: { id: bookingId },
-    include: { plan: { select: { id: true, title: true, totalSessions: true, selfPaced: true, completedAt: true, sessionService: { select: { published: true, enquiryOnly: true } } } } },
+    include: { plan: { select: { id: true, title: true, totalSessions: true, selfPaced: true, completedAt: true, sessionService: { select: { published: true, enquiryOnly: true, courseId: true } } } } },
   });
   if (!b || b.status !== "CANCELLED") return false;
   const left = b.plan && !b.plan.completedAt ? await sessionsLeft(b.plan) : 0;
@@ -146,7 +149,7 @@ export async function sendSessionCancelledEmail(bookingId: string) {
       serviceTitle: b.plan?.title ?? b.service,
       when: whenText(b, b.clientTimezone),
       sessionsLeft: left,
-      canBookOnline: Boolean(s?.published && !s.enquiryOnly),
+      canBookOnline: canBookOnline(s),
     }),
   });
   if (!res.ok) console.error("Cancellation email failed for", b.id);
@@ -181,7 +184,7 @@ export async function bookWithCredit(input: {
     async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(7340211)`; // the same lock as paid bookings
       const used = await tx.booking.count({ where: { planId: plan.id, status: "CONFIRMED", recorded: false } });
-      if (used >= (plan.totalSessions ?? 0)) throw new NoSessionsLeftError("You've booked all the sessions in your package.");
+      if (used >= (plan.totalSessions ?? 0)) throw new NoSessionsLeftError("You've booked all the sessions in your journey.");
       const data = await loadCalendar(input.date, input.date, tx);
       const slot = (freeSlots(data, input.mode, input.date, input.date, new Date(), service.minutes)[input.date] ?? []).find((s) => s.start === input.start);
       if (!slot) throw new SessionSlotTakenError("Sorry, that time has just been booked. Please choose another time.");

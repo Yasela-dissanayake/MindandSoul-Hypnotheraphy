@@ -38,7 +38,7 @@ export function EnquirySent({ sent, onAgain }: { sent: SentEnquiry; onAgain: () 
       <div className="space-y-2">
         <h3 className="font-serif text-2xl text-stone-800">{sent.name ? `Thank you, ${sent.name}!` : "Thank you!"}</h3>
         <p className="mx-auto max-w-md text-stone-600">
-          {consultation ? "Your request for a free consultation has been sent to Rangika." : "Your question has been sent to Rangika."}
+          {consultation ? "Your request for a free 15-minute consultation has been sent to Rangika." : "Your enquiry has been sent to Rangika."}
         </p>
       </div>
       <div className="mx-auto flex max-w-md flex-col gap-2 rounded-xl bg-stone-50 p-4 text-left text-sm text-stone-700 ring-1 ring-stone-200">

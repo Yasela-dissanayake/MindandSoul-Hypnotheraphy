@@ -59,7 +59,7 @@ export async function SessionsView({ area, searchParams }: { area: SessionArea; 
     // Personal files made just for one client count as their materials too.
     db.resource.groupBy({ by: ["personalForUserId"], where: { personalForUserId: { not: null } }, _count: true }),
     // For the Clients filter: every session service (a new one appears in the filter by itself).
-    db.sessionService.findMany({ where: { category: { in: categories } }, orderBy: [{ order: "asc" }, { title: "asc" }], select: { id: true, title: true } }),
+    db.sessionService.findMany({ where: { category: { in: categories }, courseId: null }, orderBy: [{ order: "asc" }, { title: "asc" }], select: { id: true, title: true } }),
     searchParams,
   ]);
 

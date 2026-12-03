@@ -23,6 +23,7 @@ import {
 } from "@/app/admin/_actions/session-services";
 import { areaHref, areaOf, serviceEditHref } from "@/lib/session-areas";
 import { useAction } from "./use-action";
+import { EditorTabs } from "./editor-tabs";
 import { ConfirmButton } from "./confirm-button";
 import { PageTextEditor } from "./page-text-editor";
 import { UploadProgress } from "@/components/upload-progress";
@@ -117,7 +118,7 @@ export function NewSessionServiceForm({ categories }: { categories: EditorServic
     setPrices((list) => {
       const n = list.length ? Math.max(...list.map((p) => Number(p.sessions) || 1)) : 0;
       const sessions = n < 3 ? 3 : n + 2;
-      return [...list, { key: Date.now(), title: `${sessions}-session package`, sessions: String(sessions), price: "", priceAed: "", mode: "", note: "" }];
+      return [...list, { key: Date.now(), title: `${sessions}-session journey`, sessions: String(sessions), price: "", priceAed: "", mode: "", note: "" }];
     });
 
   async function pickCover(file: File) {
@@ -289,7 +290,7 @@ export function NewSessionServiceForm({ categories }: { categories: EditorServic
         <section className="space-y-4 rounded-2xl bg-white p-5 ring-1 ring-stone-200 sm:p-6">
           <div>
             <h2 className="font-serif text-xl text-stone-800">Prices and packages</h2>
-            <p className="text-sm text-stone-500">Visitors in the UAE see the AED price; everyone else sees AUD. A package&apos;s other sessions are booked by the client from their private space.</p>
+            <p className="text-sm text-stone-500">Visitors in the UAE see the AED price; everyone else sees AUD. A journey&apos;s other sessions are booked by the client from their private space.</p>
           </div>
           <ul className="space-y-3">
             {prices.map((p, i) => (
@@ -297,7 +298,7 @@ export function NewSessionServiceForm({ categories }: { categories: EditorServic
                 <div className="grid gap-3 sm:grid-cols-[1fr_7rem]">
                   <div className="space-y-1">
                     <Label htmlFor={`np-title-${p.key}`}>Name</Label>
-                    <Input id={`np-title-${p.key}`} required maxLength={80} placeholder="e.g. Single session, 3-session package" value={p.title} onChange={setPrice(p.key, "title")} className="bg-white" />
+                    <Input id={`np-title-${p.key}`} required maxLength={80} placeholder="e.g. Single session, 3-session journey" value={p.title} onChange={setPrice(p.key, "title")} className="bg-white" />
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor={`np-sessions-${p.key}`}>Sessions</Label>
@@ -399,7 +400,8 @@ export function DeleteServiceButton({ id, title, clients, icon, onDeleted }: { i
 }
 
 /** Name, text, length, in person / online and whether it's on the website. */
-export function SessionServiceForm({ service }: { service: EditorService }) {
+export function SessionServiceForm({ service, cover }: { service: EditorService; cover?: React.ReactNode }) {
+  const [view, setView] = useState("basics");
   const [f, setF] = useState({ ...service, minutes: service.minutes === null ? "" : String(service.minutes) });
   const { pending, run } = useAction();
   const router = useRouter();
@@ -433,14 +435,8 @@ export function SessionServiceForm({ service }: { service: EditorService }) {
       },
     );
 
-  return (
+  const basics = (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-serif text-xl text-stone-800">Details</h2>
-        <span className={`rounded-full px-3 py-1 text-xs font-medium ${f.published ? "bg-sage-100 text-sage-800" : "bg-amber-100 text-amber-900"}`}>
-          {f.published ? "On the website" : "Hidden"}
-        </span>
-      </div>
       <div className="grid gap-4 sm:grid-cols-[1fr_16rem]">
         <div className="space-y-1.5">
           <Label htmlFor="ss-title">Name</Label>
@@ -463,6 +459,11 @@ export function SessionServiceForm({ service }: { service: EditorService }) {
         <Label htmlFor="ss-summary">Short summary</Label>
         <Input id="ss-summary" maxLength={300} placeholder="One or two lines on the tab page's card" value={f.summary} onChange={set("summary")} />
       </div>
+    </div>
+  );
+
+  const pageText = (
+    <div className="space-y-4">
       <div className="space-y-1.5">
         <Label htmlFor="ss-body">Page text</Label>
         <PageTextEditor id="ss-body" rows={22} value={f.body} onChange={(body) => setF((x) => ({ ...x, body }))} />
@@ -478,6 +479,11 @@ export function SessionServiceForm({ service }: { service: EditorService }) {
           <Textarea id="ss-highlights" rows={5} maxLength={5000} placeholder={"One point per line"} value={f.highlights} onChange={set("highlights")} />
         </div>
       </details>
+    </div>
+  );
+
+  const booking = (
+    <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-1.5">
           <Label htmlFor="ss-minutes">Booking length (minutes)</Label>
@@ -509,6 +515,35 @@ export function SessionServiceForm({ service }: { service: EditorService }) {
           <input suppressHydrationWarning type="checkbox" checked={f.enquiryOnly} onChange={tick("enquiryOnly")} /> Enquiry only (no online booking)
         </label>
       </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-serif text-xl text-stone-800">Website page</h2>
+          <p className="text-sm text-stone-500">What people read about this session, and how it&apos;s booked.</p>
+        </div>
+        <span className={`rounded-full px-3 py-1 text-xs font-medium ${f.published ? "bg-sage-100 text-sage-800" : "bg-amber-100 text-amber-900"}`}>
+          {f.published ? "On the website" : "Hidden"}
+        </span>
+      </div>
+      <EditorTabs
+        variant="sub"
+        label="Website page"
+        value={view}
+        onChange={setView}
+        tabs={[
+          { id: "basics", label: "Name & summary", content: basics },
+          { id: "text", label: "Page text", content: pageText },
+          { id: "booking", label: "Length & booking", content: booking },
+          ...(cover ? [{ id: "cover", label: "Cover photo", content: cover }] : []),
+        ]}
+      />
+      {view === "cover" ? (
+        <p className="text-xs text-stone-500">The photo saves as soon as you upload it.</p>
+      ) : (
       <div className="flex flex-wrap items-center gap-2">
         <Button disabled={pending} onClick={() => save()} className="bg-sage-600 hover:bg-sage-700">
           {pending ? "Saving…" : "Save"}
@@ -531,6 +566,7 @@ export function SessionServiceForm({ service }: { service: EditorService }) {
         )}
         <DeleteServiceButton id={service.id} title={service.title} clients={service.clients} onDeleted={() => navigateTo(router, `${areaHref(areaOf(service.category))}#services`)} />
       </div>
+      )}
     </div>
   );
 }
@@ -543,7 +579,7 @@ function OptionForm({ serviceId, option, onDone }: { serviceId: string; option: 
     priceAed: option?.priceAed ? String(option.priceAed / 100) : "",
     mode: option?.mode ?? "",
     note: option?.note ?? "",
-    recorded: false, // the recorded-course option is no longer offered
+    recorded: option?.recorded ?? false,
   });
   const { pending, run } = useAction();
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
@@ -552,7 +588,7 @@ function OptionForm({ serviceId, option, onDone }: { serviceId: string; option: 
       <div className="grid gap-3 sm:grid-cols-[1fr_6rem]">
         <div className="space-y-1">
           <Label>Name</Label>
-          <Input maxLength={80} placeholder='e.g. "5-session package"' value={f.title} onChange={set("title")} />
+          <Input maxLength={80} placeholder='e.g. "5-session journey"' value={f.title} onChange={set("title")} />
         </div>
         <div className="space-y-1">
           <Label>Sessions</Label>
@@ -581,6 +617,13 @@ function OptionForm({ serviceId, option, onDone }: { serviceId: string; option: 
         <Label>Note (optional)</Label>
         <Input maxLength={200} placeholder="e.g. Recommended for IBS · completed within 6 weeks" value={f.note} onChange={set("note")} />
       </div>
+      <label className="flex items-start gap-2 text-sm text-stone-700">
+        <input suppressHydrationWarning type="checkbox" className="mt-0.5" checked={f.recorded} onChange={(e) => setF({ ...f, recorded: e.target.checked })} />
+        <span>
+          Also offered as a Self-Paced Healing Journey (recorded)
+          <span className="block text-xs text-stone-500">The booking page then shows a &quot;Self-paced recorded&quot; choice for this price, linking to the Self-Paced Healing Journeys.</span>
+        </span>
+      </label>
       <div className="flex gap-2">
         <Button
           disabled={pending}
@@ -623,7 +666,7 @@ export function SessionOptionsEditor({ serviceId, options }: { serviceId: string
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-serif text-xl text-stone-800">Prices and packages</h2>
-          <p className="text-sm text-stone-500">Visitors in the UAE see the AED price; everyone else sees AUD. A package&apos;s other sessions are booked by the client from their private space.</p>
+          <p className="text-sm text-stone-500">Visitors in the UAE see the AED price; everyone else sees AUD. A journey&apos;s other sessions are booked by the client from their private space.</p>
         </div>
         {editing !== "new" && (
           <Button variant="outline" onClick={() => setEditing("new")}>
@@ -647,6 +690,7 @@ export function SessionOptionsEditor({ serviceId, options }: { serviceId: string
                   <span className="text-sm font-normal text-stone-500">
                     · {o.sessions} session{o.sessions === 1 ? "" : "s"}
                     {o.mode ? ` · ${o.mode === "IN_PERSON" ? "in person only" : "online only"}` : ""}
+                    {o.recorded ? " · also self-paced (recorded)" : ""}
                   </span>
                 </p>
                 <p className="text-sm text-stone-600">

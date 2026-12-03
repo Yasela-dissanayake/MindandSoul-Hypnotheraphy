@@ -9,6 +9,7 @@ import { classHref } from "@/lib/site-routes";
 import { classDatesInclude, formatClassTime, timeZoneName, upcomingClassTimes } from "@/lib/class-dates";
 import { isValidTimezone } from "@/lib/dates";
 import { notifyAdmins } from "@/lib/notifications";
+import { intakeDatesInclude, intakeDaysForEmail, intakeSummary, openIntakes, placesTaken } from "@/lib/class-intakes";
 
 const tzOf = (tz?: string | null) => (tz && isValidTimezone(tz) ? tz : null);
 
@@ -23,7 +24,7 @@ function classDaysForEmail(c: Parameters<typeof upcomingClassTimes>[0], timezone
   };
 }
 
-// Taught courses (Reiki Level 1, 2, 3 ...) sold on the website at /courses.
+// Taught courses (Reiki Level 1, 2, 3 ...) sold on the website at /reiki-training.
 // Paying enrolls the person on the course straight away; Rangika then teaches the class.
 
 export async function uniqueCourseSlug(title: string, excludeId?: string) {
@@ -51,10 +52,19 @@ export async function startCoursePurchase(input: {
   currency?: Currency;
   prerequisiteDone?: boolean;
   timezone?: string;
+  /** The class dates they chose (required when the class has upcoming intakes). */
+  intakeId?: string;
 }) {
   const course = await db.course.findFirst({ where: { id: input.itemId, ...onSaleWhere } });
   if (!course) throw new PurchaseError("This class is not open for enrollment any more.");
-  if (course.seats !== null && course.seats <= 0) throw new PurchaseError("Sorry, this class is full. Please contact Rangika to join the waiting list.");
+  // Group classes: they choose one of the open group intakes, and the places are counted per group.
+  const intakes = await openIntakes(course.id, new Date(), input.email.trim().toLowerCase());
+  if (!intakes.length) throw new PurchaseError("The next group dates aren't open yet. Please send Rangika an enquiry to hear about them.");
+  const chosen = intakes.find((i) => i.id === input.intakeId);
+  if (!input.intakeId) throw new PurchaseError("Please choose your class dates.");
+  if (!chosen) throw new PurchaseError("Those class dates aren't available any more. Please refresh the page and choose again.");
+  if (chosen.full) throw new PurchaseError("Sorry, those class dates are fully booked. Please choose other dates, or contact Rangika to join the waiting list.");
+  const intakeId: string | null = chosen.id;
   if (course.prerequisite && !input.prerequisiteDone) {
     throw new PurchaseError(`This class is for people who have completed ${course.prerequisite}. Please tick the box to confirm.`);
   }
@@ -133,14 +143,14 @@ export async function startCoursePurchase(input: {
   // Free while a promotion runs: no card. Same checks as above, then they're enrolled straight away.
   if (promo.free) {
     const purchase = await db.coursePurchase.create({
-      data: { courseId: course.id, name: input.name.trim(), email, phone: input.phone?.trim() || null, amount: 0, currency: price.currency, timezone: tzOf(input.timezone) },
+      data: { courseId: course.id, intakeId, name: input.name.trim(), email, phone: input.phone?.trim() || null, amount: 0, currency: price.currency, timezone: tzOf(input.timezone) },
     });
     const done = await completeCoursePurchase(purchase.id);
     return { free: true as const, newAccount: Boolean(done?.newAccount) };
   }
 
   const purchase = await db.coursePurchase.create({
-    data: { courseId: course.id, name: input.name.trim(), email, phone: input.phone?.trim() || null, amount: price.amount, currency: price.currency, timezone: tzOf(input.timezone) },
+    data: { courseId: course.id, intakeId, name: input.name.trim(), email, phone: input.phone?.trim() || null, amount: price.amount, currency: price.currency, timezone: tzOf(input.timezone) },
   });
   try {
     const pi = await stripe().paymentIntents.create({
@@ -178,40 +188,67 @@ export async function fulfilCoursePurchase(paymentIntentId: string) {
  * and send the emails. Only the first caller does it.
  */
 async function completeCoursePurchase(purchaseId: string) {
-  const purchase = await db.coursePurchase.findUnique({ where: { id: purchaseId }, include: { course: { include: classDatesInclude } } });
+  const purchase = await db.coursePurchase.findUnique({
+    where: { id: purchaseId },
+    include: { course: { include: classDatesInclude }, intake: { include: intakeDatesInclude } },
+  });
   if (!purchase) return null;
   const claimed = await db.coursePurchase.updateMany({ where: { id: purchase.id, status: "PENDING" }, data: { status: "PAID", paidAt: new Date() } });
   if (claimed.count === 0) return db.coursePurchase.findUnique({ where: { id: purchase.id } });
 
   const { user, login } = await accountForBuyer(purchase.name, purchase.email);
 
-  // A bundle enrolls them in each class it includes.
-  await enrollInClass(user.id, purchase.courseId, { reopen: true });
+  // A bundle enrolls them in each class it includes; each of those records the dates they chose.
+  const ids = await enrollInClass(user.id, purchase.courseId, { reopen: true });
+  if (purchase.intakeId) await db.enrollment.updateMany({ where: { userId: user.id, courseId: { in: ids } }, data: { intakeId: purchase.intakeId } });
   await db.coursePurchase.update({ where: { id: purchase.id }, data: { userId: user.id, newAccount: Boolean(login) } });
-  await db.course.updateMany({ where: { id: purchase.courseId, seats: { gt: 0 } }, data: { seats: { decrement: 1 } } });
-  const seatsLeft = (await db.course.findUnique({ where: { id: purchase.courseId }, select: { seats: true } }))?.seats ?? null;
+
+  // Places left: per intake when they chose dates, otherwise the class's own count goes down by one.
+  let seatsLeft: number | null;
+  const intake = purchase.intake;
+  if (intake) {
+    seatsLeft = intake.seats === null ? null : Math.max(0, intake.seats - ((await placesTaken([intake.id])).get(intake.id) ?? 0));
+  } else {
+    await db.course.updateMany({ where: { id: purchase.courseId, seats: { gt: 0 } }, data: { seats: { decrement: 1 } } });
+    seatsLeft = (await db.course.findUnique({ where: { id: purchase.courseId }, select: { seats: true } }))?.seats ?? null;
+  }
 
   const c = purchase.course;
+  const when = intake ? ` · ${intakeSummary(intake)}` : "";
   await notifyAdmins({
     kind: "CLASS_SALE",
     title: `New Reiki Training enrollment: ${purchase.name}`,
-    body: `${c.title} · ${purchase.amount === 0 ? "Free (promotion)" : money(purchase.amount, purchase.currency)}${seatsLeft !== null ? ` · ${seatsLeft} seat${seatsLeft === 1 ? "" : "s"} left` : ""}`,
+    body: `${c.title}${when} · ${purchase.amount === 0 ? "Free (promotion)" : money(purchase.amount, purchase.currency)}${seatsLeft !== null ? ` · ${seatsLeft} place${seatsLeft === 1 ? "" : "s"} left` : ""}`,
     href: "/admin/bookings?tab=courses",
   });
+  const days = intake ? intakeDaysForEmail(intake, tzOf(purchase.timezone) ?? "Australia/Perth") : classDaysForEmail(c, purchase.timezone);
   const [toStudent, toRangika] = await Promise.all([
     sendMail({
       to: purchase.email,
-      ...courseEnrolledEmail({ name: purchase.name, courseTitle: c.title, schedule: c.schedule, format: c.format, login, classDays: classDaysForEmail(c, purchase.timezone) }),
+      ...courseEnrolledEmail({ name: purchase.name, courseTitle: c.title, schedule: intake ? null : c.schedule, format: c.format, login, classDays: days }),
     }),
     sendMail({
       to: PRACTITIONER_EMAIL,
       replyTo: purchase.email,
-      ...courseSoldEmail({ name: purchase.name, email: purchase.email, phone: purchase.phone, courseTitle: c.title, amount: purchase.amount === 0 ? "Free (promotion)" : money(purchase.amount, purchase.currency), seatsLeft }),
+      ...courseSoldEmail({ name: purchase.name, email: purchase.email, phone: purchase.phone, courseTitle: `${c.title}${when}`, amount: purchase.amount === 0 ? "Free (promotion)" : money(purchase.amount, purchase.currency), seatsLeft }),
     }),
   ]);
   if (!toStudent.ok || !toRangika.ok) console.error("Course enrollment emails failed for", purchase.id);
 
   return db.coursePurchase.findUnique({ where: { id: purchase.id } });
+}
+
+/**
+ * The card payment didn't go through in the browser: let the place go straight away, so the class doesn't look
+ * full to others. Stripe is asked first, so a payment that did go through is never undone.
+ */
+export async function releaseCoursePurchase(paymentIntentId: string) {
+  const purchase = await db.coursePurchase.findUnique({ where: { paymentIntentId }, select: { status: true } });
+  if (purchase?.status !== "PENDING") return;
+  const pi = await stripe().paymentIntents.retrieve(paymentIntentId);
+  if (pi.status === "succeeded" || pi.status === "processing") return;
+  if (pi.status !== "canceled") await stripe().paymentIntents.cancel(paymentIntentId).catch(() => {});
+  await markCoursePurchaseFailed(paymentIntentId);
 }
 
 export async function markCoursePurchaseFailed(paymentIntentId: string) {

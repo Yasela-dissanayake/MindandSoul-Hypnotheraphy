@@ -32,11 +32,12 @@ const QUALIFICATIONS = [
   "Life Coach Certification",
   "EFT Practitioner Certification",
 ];
+// Logos in public/brand/associations (trimmed and resized from the originals Rangika sent).
 const MEMBERSHIPS = [
-  ["AACHP", "Australian Association of Clinical Hypnotherapy and Psychotherapy"],
-  ["IPHM", "International Practitioners of Holistic Medicine"],
-  ["IICT", "International Institute for Complementary Therapists"],
-  ["IARP", "International Institute for Reiki Practitioners"],
+  ["AACHP", "Australian Association of Clinical Hypnotherapy and Psychotherapy", "/brand/associations/aachp.webp"],
+  ["IPHM", "International Practitioners of Holistic Medicine", "/brand/associations/iphm.webp"],
+  ["IICT", "International Institute for Complementary Therapists", "/brand/associations/iict.webp"],
+  ["IARP", "International Institute for Reiki", "/brand/associations/iarp.webp"],
 ];
 
 export default function AboutPage() {
@@ -66,7 +67,7 @@ export default function AboutPage() {
               </ul>
             </div>
             <div className="relative mx-auto h-[560px] w-full max-w-[460px] overflow-hidden rounded-2xl shadow-2xl">
-              <Image src="/prof3.jpeg" alt="Rangika, founder of Mind & Soul Works" fill priority sizes="(min-width: 1024px) 460px, 100vw" className="object-cover" />
+              <Image src="/rangika-about.jpg" alt="Rangika, founder of Mind & Soul Works" fill priority sizes="(min-width: 1024px) 460px, 100vw" className="object-cover object-[center_40%]" />
             </div>
           </div>
         </div>
@@ -97,7 +98,7 @@ export default function AboutPage() {
                 spiritual exploration comes from.
               </p>
             </div>
-            <Image src="/rangika_profile.jpeg" alt="Rangika" width={400} height={400} className="w-full rounded-xl object-cover shadow-lg" />
+            <Image src="/rangika-journey.jpg" alt="Rangika in her healing space" width={800} height={1000} sizes="(min-width: 1024px) 400px, 100vw" className="w-full rounded-xl object-cover shadow-lg" />
           </div>
         </div>
       </section>
@@ -163,12 +164,15 @@ export default function AboutPage() {
                 <BadgeCheck className="h-6 w-6 text-sage-600" aria-hidden /> Professional Associations
               </h3>
               <ul className="space-y-3">
-                {MEMBERSHIPS.map(([code, name]) => (
-                  <li key={code} className="flex gap-3 text-stone-700">
-                    <span className="flex h-10 w-16 shrink-0 items-center justify-center rounded-lg bg-white text-sm font-semibold text-sage-800 ring-1 ring-sage-200">
-                      {code}
+                {MEMBERSHIPS.map(([code, name, logo]) => (
+                  <li key={code} className="flex items-center gap-4 text-stone-700">
+                    <span className="relative h-20 w-28 shrink-0 overflow-hidden rounded-xl bg-white ring-1 ring-sage-200">
+                      <Image src={logo} alt={`${code} logo`} fill sizes="112px" className="object-contain p-2" />
                     </span>
-                    <span className="self-center">{name}</span>
+                    <span>
+                      <span className="block text-xs font-semibold uppercase tracking-wider text-sage-700">{code}</span>
+                      <span className="block">{name}</span>
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -182,11 +186,18 @@ export default function AboutPage() {
         <div className="container mx-auto max-w-3xl space-y-6 px-4 text-center">
           <Sparkles className="mx-auto h-8 w-8 text-sage-200" aria-hidden />
           <h2 className="font-serif text-3xl lg:text-4xl">Your Journey, Your Way</h2>
-          <p className="text-sage-100">
-            There is no single pathway that is right for everyone. What matters is finding an approach that resonates with you and supports your individual
-            needs. Whether your journey begins with the mind, the energy or the special connection you share with your animal companion, I welcome you with
-            warmth, compassion and an open heart.
-          </p>
+          <div className="space-y-4 text-sage-100">
+            <p>
+              At <strong className="font-semibold text-white">Mind &amp; Soul Works</strong>, we believe that every individual&apos;s journey towards wellbeing, healing
+              and personal growth is unique. There is no single path that suits everyone. What matters most is discovering an approach that feels right for
+              you, honours your individual needs and supports you at your own pace.
+            </p>
+            <p>
+              Whatever brings you here, we welcome you with warmth, compassion and an open heart. We are here to support, encourage and empower you as you
+              take meaningful steps towards greater balance, inner peace and positive change.
+            </p>
+            <p className="font-serif text-lg text-white">Mind &amp; Soul Works — Heal Within. Grow Beyond.</p>
+          </div>
           <div className="flex flex-col justify-center gap-3 sm:flex-row">
             <Button asChild size="lg" className="bg-white text-sage-700 hover:bg-stone-50">
               <Link href="/#journey">Explore my services</Link>

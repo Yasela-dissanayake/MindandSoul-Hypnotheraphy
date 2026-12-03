@@ -153,7 +153,7 @@ export function PromotionForm({ id, initial, choices }: { id?: string; initial?:
               </optgroup>
             )}
             {choices.courses.length > 0 && (
-              <optgroup label="Courses">
+              <optgroup label="Self-Paced Healing Journeys">
                 {choices.courses.map((c) => (
                   <option key={c.value} value={c.value}>
                     {c.title}
@@ -205,7 +205,7 @@ export function PromotionForm({ id, initial, choices }: { id?: string; initial?:
       )}
       <fieldset className="space-y-2">
         <legend className="mb-1.5 text-sm font-medium text-stone-800">Price while it runs</legend>
-        {!f.link && <p className="text-xs text-stone-500">Choose a session, class or course above to give a discount or make it free.</p>}
+        {!f.link && <p className="text-xs text-stone-500">Choose a session, class or healing journey above to give a discount or make it free.</p>}
         <div className="grid gap-2 sm:grid-cols-3">
           {(
             [
@@ -251,7 +251,7 @@ export function PromotionForm({ id, initial, choices }: { id?: string; initial?:
                 ? "Every price of this session is reduced (single session and packages), in AUD and AED."
                 : kind === "class"
                   ? "The class price is reduced, in AUD and AED."
-                  : "The course price is reduced, in AUD and AED."}{" "}
+                  : "The healing journey price is reduced, in AUD and AED."}{" "}
               The website shows the usual price crossed out next to the new one, and people pay the new price. Prices are rounded to a whole dollar / dirham.
             </p>
           </div>
@@ -262,7 +262,7 @@ export function PromotionForm({ id, initial, choices }: { id?: string; initial?:
               ? "People book a single session without paying (one free booking per email). Packages keep their price."
               : kind === "class"
                 ? "People join the class without paying. They get their account and login details by email, as with a paid place."
-                : "People get the course without paying. They get their account and login details by email, as with a purchase."}
+                : "People get the healing journey without paying. They get their account and login details by email, as with a purchase."}
           </p>
         )}
       </fieldset>

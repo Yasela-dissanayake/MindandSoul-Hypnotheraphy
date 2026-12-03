@@ -24,14 +24,14 @@ async function load(slug: string) {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const pkg = await load((await params).slug);
-  return pkg ? { title: `${pkg.title} · Courses · Mind & Soul Works`, description: pkg.summary ?? undefined } : { title: "Course not found" };
+  return pkg ? { title: `${pkg.title} · Self-Paced Healing Journeys · Mind & Soul Works`, description: pkg.summary ?? undefined } : { title: "Healing journey not found" };
 }
 
 export default async function LearnPackagePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const pkg = await load(slug);
   if (!pkg) {
-    // Classes used to live at /courses/<slug>: send old links there.
+    // Classes used to live at /self-paced-healing-journeys/<slug>: send old links there.
     if (await db.course.findUnique({ where: { slug }, select: { id: true } })) redirect(`/reiki-training/${slug}`);
     notFound();
   }
@@ -56,8 +56,8 @@ export default async function LearnPackagePage({ params }: { params: Promise<{ s
   return (
     <div className="min-h-screen bg-gradient-to-b from-sage-50 to-white">
       <div className="container mx-auto max-w-7xl px-4 py-10 md:py-14">
-        <Link href="/courses" className="inline-flex items-center gap-1 text-sm text-stone-500 hover:text-stone-800">
-          <ArrowLeft className="h-4 w-4" /> All courses
+        <Link href="/self-paced-healing-journeys" className="inline-flex items-center gap-1 text-sm text-stone-500 hover:text-stone-800">
+          <ArrowLeft className="h-4 w-4" /> All Self-Paced Healing Journeys
         </Link>
 
         <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_24rem] xl:gap-14">
@@ -72,7 +72,7 @@ export default async function LearnPackagePage({ params }: { params: Promise<{ s
 
             {pkg.description && (
               <section className="space-y-2">
-                <h2 className="font-serif text-2xl text-stone-800">About this course</h2>
+                <h2 className="font-serif text-2xl text-stone-800">About this healing journey</h2>
                 <RichText text={pkg.description} className="leading-relaxed" />
               </section>
             )}
@@ -105,7 +105,7 @@ export default async function LearnPackagePage({ params }: { params: Promise<{ s
 
           <aside className="lg:sticky lg:top-24 lg:self-start">
             <div className="space-y-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-stone-200">
-              {promoted && promo && <PromoNote promo={promo} freeText="Get this course free of charge while the promotion runs. No card needed." />}
+              {promoted && promo && <PromoNote promo={promo} freeText="Get this healing journey free of charge while the promotion runs. No card needed." />}
               {free ? (
                 <p className="flex items-baseline gap-2 font-serif text-3xl text-amber-700">
                   Free {price.amount > 0 && <span className="font-sans text-base text-stone-400 line-through">{priceLabel}</span>}

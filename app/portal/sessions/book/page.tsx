@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { requireClientPage } from "@/lib/authz";
 import { db } from "@/lib/db";
-import { modesFor } from "@/lib/session-catalog";
+import { canBookOnline, modesFor } from "@/lib/session-catalog";
+import { inPersonEnquiryHref } from "@/lib/site-routes";
 import { BookPackageSession } from "@/components/portal/book-package-session";
 
 // Booking one of the sessions left in a package the client bought (no payment).
@@ -28,22 +29,22 @@ export default async function BookPackageSessionPage({ searchParams }: { searchP
         <h1 className="font-serif text-3xl text-stone-800">Book your next session</h1>
         <p className="text-stone-600">
           {plan.title}
-          {s.lengthLabel ? ` · ${s.lengthLabel}` : ""} · {left} session{left === 1 ? "" : "s"} left in your package. Already paid, so there&apos;s nothing to pay.
+          {s.lengthLabel ? ` · ${s.lengthLabel}` : ""} · {left} session{left === 1 ? "" : "s"} left in your journey. Already paid, so there&apos;s nothing to pay.
         </p>
       </div>
       {left === 0 ? (
         <p className="rounded-2xl bg-white p-6 text-stone-600 ring-1 ring-stone-200">
-          You&apos;ve booked all the sessions in your package. To book more, choose a session or package on the{" "}
+          You&apos;ve booked all the sessions in your journey. To book more, choose a session or journey on the{" "}
           <Link href={`/booking?service=${s.slug}`} className="text-sage-700 underline">
             booking page
           </Link>
           .
         </p>
-      ) : !s.published || s.enquiryOnly ? (
+      ) : !canBookOnline(s) ? (
         <p className="rounded-2xl bg-white p-6 text-stone-600 ring-1 ring-stone-200">Online booking isn&apos;t available for this session right now. Rangika will arrange it with you.</p>
       ) : (
         <div className="rounded-2xl bg-white p-5 ring-1 ring-stone-200">
-          <BookPackageSession planId={plan.id} serviceSlug={s.slug} modes={modesFor(s)} left={left} />
+          <BookPackageSession planId={plan.id} serviceSlug={s.slug} modes={modesFor(s)} left={left} inPersonHref={inPersonEnquiryHref(s)} />
         </div>
       )}
     </div>

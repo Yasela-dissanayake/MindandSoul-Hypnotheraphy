@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ClipboardList, Headphones, Video } from "lucide-react";
 import { BookMore } from "@/components/portal/explore-services";
 import { requireClientPage } from "@/lib/authz";
+import { canBookOnline } from "@/lib/session-catalog";
 import { db } from "@/lib/db";
 import { getSessionMaterial } from "@/lib/material";
 import { dayNumber, todayIn } from "@/lib/dates";
@@ -29,7 +30,7 @@ export default async function SessionsPage() {
         id: true,
         totalSessions: true,
         selfPaced: true,
-        sessionService: { select: { published: true, enquiryOnly: true } },
+        sessionService: { select: { published: true, enquiryOnly: true, courseId: true } },
         bookings: { where: { status: "CONFIRMED" }, orderBy: { startsAt: "asc" }, select: { id: true, startsAt: true, endsAt: true, mode: true } },
       },
     }),
@@ -43,7 +44,7 @@ export default async function SessionsPage() {
       upcoming,
       pastCount: p.bookings.length - upcoming.length,
       left: p.sessionService ? Math.max(0, (p.totalSessions ?? 0) - p.bookings.length) : 0,
-      canBook: Boolean(p.sessionService?.published && !p.sessionService.enquiryOnly),
+      canBook: canBookOnline(p.sessionService),
     };
   };
   const today = todayIn(user.timezone);

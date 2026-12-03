@@ -30,7 +30,11 @@ export default async function CalendarPage() {
       slots,
       allDay: blocks.some((b) => !b.start),
       blocked: blocks.filter((b) => b.start && b.end).map((b) => ({ start: b.start!, end: b.end!, mode: b.mode ?? null })),
-      booked: confirmed.filter((b) => b.date === d).map((b) => ({ start: b.start, end: b.end, name: b.clientName })),
+      // Session bookings and Reiki Training class days (she's teaching then: no sessions can be booked).
+      booked: [
+        ...confirmed.filter((b) => b.date === d).map((b) => ({ start: b.start, end: b.end, name: b.clientName })),
+        ...data.classes.filter((c) => c.date === d).map((c) => ({ start: c.start, end: c.end, name: `Reiki class: ${c.title}` })),
+      ],
     };
   }
 

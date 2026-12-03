@@ -476,7 +476,7 @@ export default function TestimonialsPage() {
                 size="lg"
                 className="bg-white text-sage-600 hover:bg-stone-50"
               >
-                Book Free Consultation
+                Book Free 15-Minute Consultation
               </Button>
             </Link>
             <Link href="/contact">

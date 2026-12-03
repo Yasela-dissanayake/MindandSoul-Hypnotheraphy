@@ -19,6 +19,8 @@ export async function bookPackageSession(input: z.input<typeof schema>): Promise
   const user = await requireClient();
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Please choose a time." };
+  // In-person sessions are arranged by enquiry (Rangika can still book one for a client from admin).
+  if (parsed.data.mode === "IN_PERSON") return { ok: false, error: "In-person sessions are available by enquiry. Please complete our Enquiry Form." };
   try {
     await bookWithCredit({ userId: user.id, ...parsed.data, clientTimezone: parsed.data.timezone });
   } catch (e) {

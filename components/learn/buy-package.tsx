@@ -20,21 +20,25 @@ type Kind = "package" | "course";
 
 const API: Record<Kind, string> = { package: "/api/learn", course: "/api/courses" };
 
-function doneMessage(kind: Kind, done: Done) {
+function doneMessage(kind: Kind, done: Done, withDates = false) {
+  if (kind === "course" && withDates)
+    return done.newAccount
+      ? `Your place is booked. We've emailed your class dates and login details to ${done.email}.`
+      : "Your place is booked. Your class dates are in your email and in your account under My Reiki training.";
   return kind === "course"
     ? done.newAccount
       ? `Your place is booked. We've emailed your login details to ${done.email}. Rangika will be in touch with the class details.`
       : "Your place is booked and the class is in your account under My classes. Rangika will be in touch with the class details."
     : done.newAccount
       ? `We've emailed your login details to ${done.email}. Sign in to start your first lesson.`
-      : "The course has been added to your account. Sign in and open My courses.";
+      : "The healing journey has been added to your account. Sign in and open My healing journeys.";
 }
 
 /**
  * Extra settings: the currency they pay in (as shown), a prerequisite to confirm (classes), and
  * `free` = free under the running promotion (no card; the server checks this again).
  */
-type ClassOptions = { currency?: "aud" | "aed"; prerequisite?: string | null; free?: boolean };
+type ClassOptions = { currency?: "aud" | "aed"; prerequisite?: string | null; free?: boolean; /** The class dates they chose. */ intakeId?: string };
 
 function BuyForm({
   packageId,
@@ -45,6 +49,7 @@ function BuyForm({
   currency,
   prerequisite,
   free = false,
+  intakeId,
 }: { packageId: string; title: string; priceLabel: string; kind: Kind; onDone: (d: Done) => void } & ClassOptions) {
   const stripe = useStripe();
   const elements = useElements();
@@ -53,7 +58,7 @@ function BuyForm({
   const [name, setName] = useState(me?.name ?? "");
   const [email, setEmail] = useState(me?.email ?? "");
   const [phone, setPhone] = useState(me?.phone ?? "");
-  const mySpace = kind === "course" ? "/portal/classes" : "/portal/courses";
+  const mySpace = kind === "course" ? "/portal/classes" : "/portal/self-paced-healing-journeys";
   const [agreed, setAgreed] = useState(false);
   const [prereqDone, setPrereqDone] = useState(false);
   const [dialog, setDialog] = useState<PaymentState>(null);
@@ -77,7 +82,7 @@ function BuyForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
           kind === "course"
-            ? { itemId: packageId, name, email, phone, currency, prerequisiteDone: prereqDone, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }
+            ? { itemId: packageId, intakeId, name, email, phone, currency, prerequisiteDone: prereqDone, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }
             : { packageId, name, email, currency },
         ),
       });
@@ -107,7 +112,7 @@ function BuyForm({
         if (start.owned) {
           setDialog({
             status: "error",
-            title: kind === "course" ? "You're already enrolled" : "You already have this course",
+            title: kind === "course" ? "You're already enrolled" : "You already have this healing journey",
             message: start.error,
             hint: me ? "You have not been charged again. It's already in your private space." : "You have not been charged again. Sign in with the username and password we emailed you when you first bought it.",
             action: (
@@ -127,11 +132,11 @@ function BuyForm({
         setPaid(done);
         setDialog({
           status: "success",
-          title: kind === "course" ? "You're enrolled, free of charge!" : "The course is yours, free of charge!",
+          title: kind === "course" ? "You're enrolled, free of charge!" : "The healing journey is yours, free of charge!",
           body: (
             <>
               <p className="font-medium text-stone-800">{title}</p>
-              <p className="mt-2">{doneMessage(kind, done)}</p>
+              <p className="mt-2">{doneMessage(kind, done, Boolean(intakeId))}</p>
             </>
           ),
           action: (
@@ -147,8 +152,13 @@ function BuyForm({
       const { error: payError, paymentIntent } = await stripe!.confirmCardPayment(start.client_secret, {
         payment_method: { card: card!, billing_details: { name, email } },
       });
-      if (payError) throw new Error(payError.message || "The payment didn't go through.");
-      if (paymentIntent?.status !== "succeeded") throw new Error("The payment didn't go through.");
+      if (payError || paymentIntent?.status !== "succeeded") {
+        // A class place is held while paying: let it go straight away so the class doesn't look full.
+        if (kind === "course" && start.payment_intent_id) {
+          void fetch(`${API[kind]}/checkout?payment_intent_id=${encodeURIComponent(start.payment_intent_id)}`, { method: "DELETE" });
+        }
+        throw new Error(payError?.message || "The payment didn't go through.");
+      }
 
       // 3. Set up their account and access (the server checks with Stripe).
       let newAccount = true;
@@ -170,7 +180,7 @@ function BuyForm({
         body: (
           <>
             <p className="font-medium text-stone-800">{title}</p>
-            <p className="mt-2">{doneMessage(kind, done)}</p>
+            <p className="mt-2">{doneMessage(kind, done, Boolean(intakeId))}</p>
           </>
         ),
         action: (
@@ -264,6 +274,7 @@ function BuyForm({
 export function BuyPackage({ kind = "package", ...props }: { packageId: string; title: string; priceLabel: string; kind?: Kind } & ClassOptions) {
   const [done, setDone] = useState<Done | null>(null);
   const me = useClientViewer();
+  const withDates = Boolean(props.intakeId);
 
   if (done) {
     return (
@@ -271,9 +282,9 @@ export function BuyPackage({ kind = "package", ...props }: { packageId: string; 
         <p className="flex items-center gap-2 font-medium text-sage-900">
           <CheckCircle2 className="h-5 w-5" /> Thank you! You&apos;re in.
         </p>
-        <p className="text-sm">{doneMessage(kind, done)}</p>
+        <p className="text-sm">{doneMessage(kind, done, withDates)}</p>
         <Button asChild className="w-full bg-sage-600 hover:bg-sage-700">
-          <Link href={me ? (kind === "course" ? "/portal/classes" : "/portal/courses") : "/login?bought=1"}>{me ? "Open my space" : "Sign in"}</Link>
+          <Link href={me ? (kind === "course" ? "/portal/classes" : "/portal/self-paced-healing-journeys") : "/login?bought=1"}>{me ? "Open my space" : "Sign in"}</Link>
         </Button>
       </div>
     );

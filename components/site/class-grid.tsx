@@ -8,14 +8,23 @@ import { classHref } from "@/lib/site-routes";
 import { cn } from "@/lib/utils";
 import { OfferBadge, WasPrice, promotedCard } from "@/components/site/offer-badge";
 import { discounted } from "@/lib/promotions";
-import { upcomingClassTimes } from "@/lib/class-dates";
+import { upcomingClassTimes, type ClassTime } from "@/lib/class-dates";
 import { ClassStartLine } from "@/components/site/class-dates";
 import { CARD_SIZES, CoverImage } from "@/components/site/cover-image";
 
 export const classCardInclude = {
   dates: { orderBy: { startsAt: "asc" } },
   includes: { select: { title: true, price: true, priceAed: true, dates: { orderBy: { startsAt: "asc" } } }, orderBy: { order: "asc" } },
+  intakes: { select: { dates: { orderBy: { startsAt: "asc" }, select: { startsAt: true, endsAt: true } } } },
 } satisfies Prisma.CourseInclude;
+
+/** The next set of class dates still to start (a class can run several times). */
+function nextIntakeTimes(c: ClassCard, now = new Date()): ClassTime[] | null {
+  const next = c.intakes
+    .filter((i) => i.dates.length && i.dates[0].startsAt > now)
+    .sort((a, b) => a.dates[0].startsAt.getTime() - b.dates[0].startsAt.getTime())[0];
+  return next ? next.dates.map((d) => ({ startsAt: d.startsAt.toISOString(), endsAt: d.endsAt.toISOString() })) : null;
+}
 type ClassCard = Prisma.CourseGetPayload<{ include: typeof classCardInclude }>;
 
 /** Reiki Training classes as cards (photo, format, dates, bundle contents, price). */
@@ -37,7 +46,11 @@ export function ClassGrid({
   return (
         <div className="mx-auto grid max-w-7xl gap-6 md:grid-cols-2 lg:grid-cols-3 xl:gap-8">
           {classes.map((c) => {
-            const full = c.seats !== null && c.seats <= 0;
+            // Classes with scheduled dates show their next run; places are counted per run (on the class page).
+            const next = nextIntakeTimes(c);
+            const times = next ?? upcomingClassTimes(c);
+            const later = next ? c.intakes.filter((i) => i.dates.length && i.dates[0].startsAt > new Date()).length - 1 : 0;
+            const full = !next && c.seats !== null && c.seats <= 0;
             const price = classPrice(c, currency);
             const saving = bundleSaving(c, currency);
             const cover = coverUrl("course", c);
@@ -77,9 +90,13 @@ export function ClassGrid({
                         <MonitorPlay className="h-3.5 w-3.5 shrink-0 text-sage-600" /> {c.format}
                       </p>
                     )}
-                    {(c.schedule || upcomingClassTimes(c).length > 0) && (
+                    {(c.schedule || times.length > 0) && (
                       <p className="flex items-center gap-1.5">
-                        <CalendarDays className="h-3.5 w-3.5 shrink-0 text-sage-600" /> <ClassStartLine dates={upcomingClassTimes(c)} note={c.schedule} />
+                        <CalendarDays className="h-3.5 w-3.5 shrink-0 text-sage-600" />
+                        <span>
+                          <ClassStartLine dates={times} note={c.schedule} />
+                          {later > 0 && ` · ${later} more date${later === 1 ? "" : "s"}`}
+                        </span>
                       </p>
                     )}
                     {c.includes.length > 0 && (
@@ -91,7 +108,7 @@ export function ClassGrid({
                   </div>
                   <div className="mt-auto flex items-end justify-between gap-2 pt-3 text-sm">
                     <span className={full ? "font-medium text-amber-700" : "text-sage-700"}>
-                      {full ? "Fully booked" : saving ? `Save ${formatPrice(saving, price.currency)}` : c.seats !== null ? `${c.seats} place${c.seats === 1 ? "" : "s"} left` : ""}
+                      {full ? "Fully booked" : saving ? `Save ${formatPrice(saving, price.currency)}` : !next && c.seats !== null ? `${c.seats} place${c.seats === 1 ? "" : "s"} left` : ""}
                     </span>
                     {free ? (
                       <span className="flex items-baseline gap-1.5">

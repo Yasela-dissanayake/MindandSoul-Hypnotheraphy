@@ -118,7 +118,7 @@ export function ResourceRow({ r, tags = [] }: { r: R; tags?: string[] }) {
         <ConfirmButton
           icon
           title={`Delete "${r.title}"?`}
-          description={r.usedIn ? `It's used in ${r.usedIn} session plan(s) or course(s) and will be removed from them.` : "It will be deleted for good."}
+          description={r.usedIn ? `It's used in ${r.usedIn} session plan(s) or healing journey(s) and will be removed from them.` : "It will be deleted for good."}
           onConfirm={() => run(() => deleteResource(r.id), "Deleted")}
         />
       </div>

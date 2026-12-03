@@ -1,10 +1,13 @@
 "use client";
 
+import { consultationHref, inPersonEnquiryHref, serviceEnquiryHref } from "@/lib/site-routes";
+import { InPersonEnquiry } from "@/components/booking/in-person-enquiry";
+import { SelfPacedLink } from "@/components/booking/self-paced-link";
 import { useState } from "react";
 import Link from "next/link";
 import { loadStripe } from "@stripe/stripe-js";
 import { CardElement, Elements, useElements, useStripe } from "@stripe/react-stripe-js";
-import { CalendarDays, Check, Clock, Globe, Lock, MapPin, Package } from "lucide-react";
+import { CalendarDays, Check, Clock, Globe, Headphones, Lock, MapPin, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,7 +19,7 @@ import { friendlyError } from "@/lib/friendly-error";
 import { useClientViewer } from "@/components/site/viewer-context";
 
 // The booking page: pick a session (single or package) → in person or online → a time → your details → pay.
-// (Self-paced recorded journeys are the pre-built Courses, not booked here.)
+// A journey also offered self-paced (recorded) gets a third choice that links to the Self-Paced Healing Journeys.
 // The price shown comes from the server; the server works it out again when the payment starts.
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "");
@@ -32,6 +35,7 @@ export type BookingOption = {
   was?: number; // the usual price, when a promotion takes some off
   currency: "aud" | "aed";
   free?: boolean;
+  recorded?: boolean; // also offered as a Self-Paced Healing Journey (recorded)
 };
 export type BookingService = {
   id: string;
@@ -47,6 +51,8 @@ export type BookingService = {
   discount?: number; // % off its prices while the promotion runs
 };
 type Mode = "IN_PERSON" | "DISTANCE";
+/** In person, online, or the self-paced recorded version (not booked here). */
+type Choice = Mode | "RECORDED";
 
 const GROUPS: { category: BookingService["category"]; label: string }[] = [
   { category: "HYPNOTHERAPY", label: "Clinical Hypnotherapy" },
@@ -75,14 +81,17 @@ function Price({ o, className }: { o: BookingOption; className?: string }) {
     </span>
   );
 }
-const modesOf = (s: BookingService, o: BookingOption | null): Mode[] =>
-  o?.mode ? [o.mode] : ([s.inPerson && "IN_PERSON", s.online && "DISTANCE"].filter(Boolean) as Mode[]);
-const MODE_TEXT: Record<Mode, { title: string; text: string; icon: typeof MapPin }> = {
-  IN_PERSON: { title: "In person", text: "At Rangika's practice in Perth", icon: MapPin },
+const modesOf = (s: BookingService, o: BookingOption | null): Choice[] => [
+  ...(o?.mode ? [o.mode] : ([s.inPerson && "IN_PERSON", s.online && "DISTANCE"].filter(Boolean) as Mode[])),
+  ...(o?.recorded ? (["RECORDED"] as const) : []),
+];
+const MODE_TEXT: Record<Choice, { title: string; text: string; icon: typeof MapPin }> = {
+  IN_PERSON: { title: "In person", text: "In Perth, arranged by enquiry", icon: MapPin },
   DISTANCE: { title: "Online / distance", text: "From home, wherever you are", icon: Globe },
+  RECORDED: { title: "Self-paced recorded", text: "A Self-Paced Healing Journey, at your own pace", icon: Headphones },
 };
 
-function Step({ n, title, done, children }: { n: number; title: string; done?: boolean; children: React.ReactNode }) {
+export function Step({ n, title, done, children }: { n: number; title: string; done?: boolean; children: React.ReactNode }) {
   return (
     <section className="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200 sm:p-6">
       <h2 className="flex items-center gap-3 font-serif text-xl text-stone-800">
@@ -99,9 +108,12 @@ function Step({ n, title, done, children }: { n: number; title: string; done?: b
 export function BookingFlow({
   services,
   initial,
+  selfPacedAvailable = false,
 }: {
   services: BookingService[];
   initial: { service?: string; sessions?: number; mode?: string };
+  /** At least one Self-Paced Healing Journey is published. */
+  selfPacedAvailable?: boolean;
 }) {
   const start = services.find((s) => s.slug === initial.service) ?? null;
   const [serviceId, setServiceId] = useState<string | null>(start?.id ?? null);
@@ -113,7 +125,9 @@ export function BookingFlow({
   );
   const option = service?.options.find((o) => o.id === optionId) ?? null;
   const modes = service ? modesOf(service, option) : [];
-  const [mode, setMode] = useState<Mode | null>(initial.mode === "in-person" ? "IN_PERSON" : initial.mode === "distance" || initial.mode === "online" ? "DISTANCE" : null);
+  const [mode, setMode] = useState<Choice | null>(
+    initial.mode === "in-person" ? "IN_PERSON" : initial.mode === "distance" || initial.mode === "online" ? "DISTANCE" : initial.mode === "recorded" ? "RECORDED" : null,
+  );
   const chosenMode = mode && modes.includes(mode) ? mode : modes.length === 1 ? modes[0] : null;
   const [slot, setSlot] = useState<Slot | null>(null);
   const [date, setDate] = useState<string | null>(null);
@@ -130,7 +144,7 @@ export function BookingFlow({
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
       <div className="min-w-0 space-y-6">
-        <Step n={1} title="Choose your session" done={Boolean(option && chosenMode)}>
+        <Step n={1} title="Choose your session" done={Boolean(option && chosenMode === "DISTANCE")}>
           {!showAll && service ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sage-50 p-4 ring-2 ring-sage-500">
               <div>
@@ -198,7 +212,7 @@ export function BookingFlow({
 
           {service && service.options.length > 1 && (
             <div className="space-y-2 border-t border-stone-100 pt-4">
-              <p className="text-sm font-medium text-stone-700">Single session or a package</p>
+              <p className="text-sm font-medium text-stone-700">Single session or a journey</p>
               <div className="space-y-2">
                 {service.options.map((o) => (
                   <label
@@ -216,7 +230,7 @@ export function BookingFlow({
                       </span>
                       {o.sessions > 1 && (
                         <span className="block text-xs text-stone-500">
-                          {money(Math.round(o.price / o.sessions), o.currency)} per session · you book your first session now and the rest from your private space
+                          You book your first session now and the rest from your private space
                         </span>
                       )}
                       {o.note && <span className="block text-xs text-sage-700">{o.note}</span>}
@@ -229,8 +243,8 @@ export function BookingFlow({
 
           {service && option && modes.length > 1 && (
             <div className="space-y-2 border-t border-stone-100 pt-4">
-              <p className="text-sm font-medium text-stone-700">In person or online?</p>
-              <div className="grid gap-2 sm:grid-cols-2">
+              <p className="text-sm font-medium text-stone-700">{modes.includes("RECORDED") ? "How would you like to do it?" : "In person or online?"}</p>
+              <div className={cn("grid gap-2", modes.length > 2 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
                 {modes.map((m) => {
                   const M = MODE_TEXT[m];
                   return (
@@ -257,13 +271,30 @@ export function BookingFlow({
           )}
         </Step>
 
-        {service && option && chosenMode && (
+        {/* In-person sessions are arranged by enquiry, not booked online. */}
+        {service && option && chosenMode === "IN_PERSON" && (
+          <Step n={2} title="Book an in-person session">
+            <InPersonEnquiry href={inPersonEnquiryHref(service)} />
+          </Step>
+        )}
+
+        {/* The recorded version: a Self-Paced Healing Journey (linked until those programs are on the website). */}
+        {service && option && chosenMode === "RECORDED" && (
+          <Step n={2} title="Self-paced recorded journey">
+            <SelfPacedLink
+              available={selfPacedAvailable}
+              onChooseOnline={modes.includes("DISTANCE") ? () => (setMode("DISTANCE"), setSlot(null), setDate(null)) : undefined}
+            />
+          </Step>
+        )}
+
+        {service && option && chosenMode === "DISTANCE" && (
           <Step n={2} title="Choose a date and time" done={Boolean(slot)}>
             <SlotPicker serviceSlug={service.slug} mode={chosenMode} date={date} slot={slot} onDate={setDate} onSlot={setSlot} />
           </Step>
         )}
 
-        {service && option && chosenMode && slot && (
+        {service && option && chosenMode === "DISTANCE" && slot && (
           <Step n={3} title={option.free ? "Your details" : "Your details and payment"}>
             <Elements stripe={stripePromise}>
               <DetailsAndPay service={service} option={option} mode={chosenMode} slot={slot} onSlotTaken={() => setSlot(null)} />
@@ -292,7 +323,11 @@ export function BookingFlow({
               )}
               {chosenMode && (
                 <li className="flex items-center gap-2">
-                  {chosenMode === "IN_PERSON" ? <MapPin className="h-4 w-4 text-sage-600" /> : <Globe className="h-4 w-4 text-sage-600" />} {MODE_TEXT[chosenMode].title}
+                  {(() => {
+                    const I = MODE_TEXT[chosenMode].icon;
+                    return <I className="h-4 w-4 text-sage-600" />;
+                  })()}{" "}
+                  {MODE_TEXT[chosenMode].title}
                 </li>
               )}
               {slot && (
@@ -300,7 +335,8 @@ export function BookingFlow({
                   <CalendarDays className="h-4 w-4 text-sage-600" /> <SlotText slot={slot} />
                 </li>
               )}
-              {option && (
+              {/* Nothing is bought here for the self-paced recorded version. */}
+              {option && chosenMode !== "RECORDED" && (
                 <li className="border-t border-stone-100 pt-2 text-base font-semibold text-stone-800">
                   <Price o={option} />
                 </li>
@@ -309,8 +345,9 @@ export function BookingFlow({
           )}
           <p className="text-xs text-stone-500">
             Not sure which session is right for you?{" "}
-            <Link href={service ? `/contact?about=${encodeURIComponent(service.title)}#enquiry` : "/contact#enquiry"} className="text-sage-700 underline">
-              Ask for a free consultation
+            {/* Hypnotherapy: the Free Consultation; Reiki and the others: the General Enquiry. */}
+            <Link href={service ? serviceEnquiryHref(service) : consultationHref()} className="text-sage-700 underline">
+              {!service || (service.category === "HYPNOTHERAPY" && !/corporate/i.test(service.title)) ? "Ask for a free 15-minute consultation" : "Send us an enquiry"}
             </Link>
             .
           </p>

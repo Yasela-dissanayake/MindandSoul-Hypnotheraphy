@@ -1,7 +1,8 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { MENU_TAG } from "@/lib/site-menu";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/authz";
 import { deleteObject } from "@/lib/storage";
@@ -18,6 +19,7 @@ function refresh() {
   revalidatePath("/reiki-healing", "layout");
   revalidatePath("/booking");
   revalidatePath("/admin/sessions", "layout");
+  revalidateTag(MENU_TAG); // the session lists in the mobile menu
 }
 
 const CATEGORY = z.enum(["HYPNOTHERAPY", "REIKI_HEALING", "ANIMAL_REIKI"]);
@@ -76,7 +78,7 @@ export async function createSessionService(input: z.input<typeof newServiceSchem
   const parsed = newServiceSchema.safeParse(input);
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Please check the details.");
   const d = parsed.data;
-  const count = await db.sessionService.count({ where: { category: d.category } });
+  const count = await db.sessionService.count({ where: { category: d.category, courseId: null } });
   const s = await db.sessionService.create({
     data: {
       title: d.title,
@@ -182,7 +184,7 @@ export async function moveSessionService(id: string, dir: -1 | 1): Promise<Actio
   await requireAdmin();
   const me = await db.sessionService.findUnique({ where: { id }, select: { category: true } });
   if (!me) return fail("Session not found.");
-  const all = await db.sessionService.findMany({ where: { category: me.category }, orderBy: [{ order: "asc" }, { title: "asc" }], select: { id: true } });
+  const all = await db.sessionService.findMany({ where: { category: me.category, courseId: null }, orderBy: [{ order: "asc" }, { title: "asc" }], select: { id: true } });
   const i = all.findIndex((x) => x.id === id);
   const j = i + dir;
   if (i < 0 || j < 0 || j >= all.length) return { ok: true };

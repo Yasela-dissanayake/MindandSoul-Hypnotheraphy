@@ -43,7 +43,7 @@ export function promotionLink(p: ActivePromotion): { kind: PromoKind; id: string
   const c = p.course;
   if (c && c.slug && c.published && !c.archived) return { kind: "class", id: c.id, title: c.title, href: classHref(c) };
   const k = p.package;
-  if (k && k.slug && k.published && !k.archived) return { kind: "course", id: k.id, title: k.title, href: `/courses/${k.slug}` };
+  if (k && k.slug && k.published && !k.archived) return { kind: "course", id: k.id, title: k.title, href: `/self-paced-healing-journeys/${k.slug}` };
   return null;
 }
 

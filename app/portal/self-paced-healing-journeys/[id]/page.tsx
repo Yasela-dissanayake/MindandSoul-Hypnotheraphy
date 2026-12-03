@@ -14,7 +14,7 @@ export default async function LearningPackagePage({ params, searchParams }: { pa
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const lp = await getLearnerPackage(user.id, id);
   if (!lp) {
-    // Classes used to live at /portal/courses/<id>: send old links there (that page checks enrollment).
+    // Classes used to live at /portal/self-paced-healing-journeys/<id>: send old links there (that page checks enrollment).
     if (await db.course.findUnique({ where: { id }, select: { id: true } })) redirect(`/portal/classes/${id}`);
     notFound(); // hasn't bought it: nothing to see
   }
@@ -32,8 +32,8 @@ export default async function LearningPackagePage({ params, searchParams }: { pa
 
   return (
     <div className="space-y-6">
-      <Link href="/portal/courses" className="inline-flex items-center gap-1 text-sm text-stone-500 hover:text-stone-800">
-        <ArrowLeft className="h-4 w-4" /> My courses
+      <Link href="/portal/self-paced-healing-journeys" className="inline-flex items-center gap-1 text-sm text-stone-500 hover:text-stone-800">
+        <ArrowLeft className="h-4 w-4" /> My healing journeys
       </Link>
 
       <div className="space-y-2">
@@ -93,7 +93,7 @@ export default async function LearningPackagePage({ params, searchParams }: { pa
               {current.resource && <ResourceItem r={current.resource} />}
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4">
                 {prev ? (
-                  <Link href={`/portal/courses/${pkg.id}?lesson=${prev.id}`} className="inline-flex items-center gap-1 text-sm text-stone-500 hover:text-stone-800">
+                  <Link href={`/portal/self-paced-healing-journeys/${pkg.id}?lesson=${prev.id}`} className="inline-flex items-center gap-1 text-sm text-stone-500 hover:text-stone-800">
                     <ArrowLeft className="h-4 w-4" /> Previous
                   </Link>
                 ) : (
@@ -102,7 +102,7 @@ export default async function LearningPackagePage({ params, searchParams }: { pa
                 <div className="flex items-center gap-3">
                   <LessonDoneButton packageId={pkg.id} lessonId={current.id} done={current.done} isLast={!next} />
                   {current.done && next && (
-                    <Link href={`/portal/courses/${pkg.id}?lesson=${next.id}`} className="inline-flex items-center gap-1 text-sm text-sage-700 hover:underline">
+                    <Link href={`/portal/self-paced-healing-journeys/${pkg.id}?lesson=${next.id}`} className="inline-flex items-center gap-1 text-sm text-sage-700 hover:underline">
                       Next lesson <ArrowRight className="h-4 w-4" />
                     </Link>
                   )}
@@ -141,7 +141,7 @@ export default async function LearningPackagePage({ params, searchParams }: { pa
                       </span>
                     );
                     return l.open ? (
-                      <Link key={l.id} href={`/portal/courses/${pkg.id}?lesson=${l.id}`} aria-current={here ? "page" : undefined}>
+                      <Link key={l.id} href={`/portal/self-paced-healing-journeys/${pkg.id}?lesson=${l.id}`} aria-current={here ? "page" : undefined}>
                         {row}
                       </Link>
                     ) : (

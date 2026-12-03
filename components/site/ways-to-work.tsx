@@ -9,7 +9,7 @@ const WAYS = [
     tagline: "Create space for positive change.",
     text: "Our minds hold incredible potential. Clinical hypnotherapy offers a therapeutic approach to exploring subconscious patterns, developing self-awareness and supporting meaningful personal change. Whether you wish to work towards greater confidence, manage stress or anxiety, change unhelpful habits or move forward from limiting beliefs, sessions are tailored to your individual needs and goals.",
     href: "/hypnotherapy",
-    cta: "Explore the 20 areas of support",
+    cta: "Explore the areas of support",
   },
   {
     icon: Sparkles,
@@ -66,14 +66,14 @@ export function WaysToWork({ title = "Explore Your Healing Journey" }: { title?:
           ))}
         </div>
         <Link
-          href="/courses"
+          href="/self-paced-healing-journeys"
           className="group mx-auto mt-6 flex max-w-6xl flex-col items-start justify-between gap-3 rounded-2xl bg-white p-5 ring-1 ring-stone-200 transition hover:ring-sage-300 sm:flex-row sm:items-center"
         >
           <span className="flex items-center gap-3">
             <BookOpen className="h-6 w-6 shrink-0 text-sage-600" />
             <span>
-              <span className="block font-serif text-lg text-stone-800">Courses</span>
-              <span className="block text-sm text-stone-600">Self-paced courses you can follow at home, at your own pace.</span>
+              <span className="block font-serif text-lg text-stone-800">Self-Paced Healing Journeys</span>
+              <span className="block text-sm text-stone-600">Guided healing journeys you can follow at home, at your own pace.</span>
             </span>
           </span>
           <span className="inline-flex items-center gap-1 text-sm font-medium text-sage-700">

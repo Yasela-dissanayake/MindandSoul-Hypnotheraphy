@@ -35,7 +35,7 @@ export default async function LearningAdminPage({ searchParams }: { searchParams
   // so a new course appears there by itself).
   const all = packages.flatMap((p) => p.enrollments.map((e) => ({ e, p })));
   const filterOptions = [
-    { value: "", label: "All courses", count: all.length },
+    { value: "", label: "All healing journeys", count: all.length },
     ...packages.map((p) => ({ value: p.id, label: p.title, count: p.enrollments.length })),
   ];
   const filter = filterOptions.some((o) => o.value === sp.course) ? (sp.course as string) : "";
@@ -45,9 +45,9 @@ export default async function LearningAdminPage({ searchParams }: { searchParams
     <div className="space-y-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-3xl text-stone-800">Courses</h1>
+          <h1 className="font-serif text-3xl text-stone-800">Self-Paced Healing Journeys</h1>
           <p className="text-stone-500">
-            Self-paced courses people buy on the website and follow at their own pace. Their account is created automatically when they pay.
+            Self-paced healing journeys people buy on the website and follow at their own pace. Their account is created automatically when they pay.
           </p>
         </div>
         <NewPackageDialog />
@@ -73,15 +73,15 @@ export default async function LearningAdminPage({ searchParams }: { searchParams
       )}
 
       <section className="space-y-3">
-        <h2 className="font-serif text-xl text-stone-800">Packages</h2>
+        <h2 className="font-serif text-xl text-stone-800">Your healing journeys</h2>
         {packages.length === 0 ? (
-          <p className="rounded-xl bg-white p-5 text-stone-500 ring-1 ring-stone-200">No courses yet. Create one with &quot;New course&quot;.</p>
+          <p className="rounded-xl bg-white p-5 text-stone-500 ring-1 ring-stone-200">No healing journeys yet. Create one with &quot;New healing journey&quot;.</p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
             {packages.map((p) => (
               <div key={p.id} className="relative">
                 <Link
-                  href={`/admin/courses/${p.id}`}
+                  href={`/admin/self-paced-healing-journeys/${p.id}`}
                   className={cn("flex items-start gap-3 rounded-2xl bg-white p-4 pr-14 ring-1 ring-stone-200 transition hover:ring-sage-300", p.archived && "opacity-60")}
                 >
                   <span className="rounded-xl bg-sage-50 p-2.5 text-sage-700">
@@ -114,9 +114,9 @@ export default async function LearningAdminPage({ searchParams }: { searchParams
           </div>
         )}
         <p className="flex items-center gap-1 text-sm text-stone-500">
-          Visitors see published packages at{" "}
-          <a href="/courses" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sage-700 hover:underline">
-            /courses <ExternalLink className="h-3.5 w-3.5" />
+          Visitors see published healing journeys at{" "}
+          <a href="/self-paced-healing-journeys" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sage-700 hover:underline">
+            /self-paced-healing-journeys <ExternalLink className="h-3.5 w-3.5" />
           </a>
         </p>
       </section>
@@ -126,11 +126,11 @@ export default async function LearningAdminPage({ searchParams }: { searchParams
           <h2 className="font-serif text-xl text-stone-800">
             Learners <span className="text-base text-stone-500">({rows.length})</span>
           </h2>
-          <ClientSessionFilter options={filterOptions} current={filter} label="Course" param="course" anchor="learners" />
+          <ClientSessionFilter options={filterOptions} current={filter} label="Healing journey" param="course" anchor="learners" />
         </div>
         {rows.length === 0 ? (
           <p className="rounded-xl bg-white p-5 text-sm text-stone-500 ring-1 ring-stone-200">
-            {filter ? "No one has this course yet." : "No learners yet. They appear here when someone buys a course."}
+            {filter ? "No one has this healing journey yet." : "No learners yet. They appear here when someone buys a healing journey."}
           </p>
         ) : (
           <div className="overflow-x-auto rounded-xl bg-white ring-1 ring-stone-200">
@@ -138,7 +138,7 @@ export default async function LearningAdminPage({ searchParams }: { searchParams
               <thead className="border-b border-stone-200 text-left text-xs uppercase tracking-wide text-stone-500">
                 <tr>
                   <th className="px-4 py-3 font-medium">Learner</th>
-                  <th className="px-4 py-3 font-medium">Course</th>
+                  <th className="px-4 py-3 font-medium">Healing journey</th>
                   <th className="px-4 py-3 font-medium">Started</th>
                   <th className="w-48 px-4 py-3 font-medium">Progress</th>
                   <th className="px-4 py-3 font-medium">Status</th>
@@ -157,7 +157,7 @@ export default async function LearningAdminPage({ searchParams }: { searchParams
                         {e.user.name && <span className="block text-xs text-stone-500">{e.user.email}</span>}
                       </td>
                       <td className="px-4 py-3">
-                        <Link href={`/admin/courses/${p.id}`} className="text-stone-700 hover:underline">
+                        <Link href={`/admin/self-paced-healing-journeys/${p.id}`} className="text-stone-700 hover:underline">
                           {p.title}
                         </Link>
                       </td>

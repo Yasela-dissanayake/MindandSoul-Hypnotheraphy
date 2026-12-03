@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { TOO_MANY, clientIp, overLimit } from "@/lib/rate-limit";
 import { PurchaseError } from "@/lib/learning";
-import { startCoursePurchase } from "@/lib/course-sales";
+import { releaseCoursePurchase, startCoursePurchase } from "@/lib/course-sales";
 
 const schema = z.object({
   itemId: z.string().min(1).max(50),
@@ -15,6 +15,8 @@ const schema = z.object({
   prerequisiteDone: z.boolean().optional(),
   // Their device's time zone, so the enrollment email shows the class days in their own time.
   timezone: z.string().max(64).optional(),
+  // The class dates they chose (needed when the class has scheduled intakes).
+  intakeId: z.string().min(1).max(50).optional(),
 });
 
 /** Starts paying for a place on a taught course. The price comes from the database, not from the browser. */
@@ -37,4 +39,14 @@ export async function POST(request: NextRequest) {
     console.error("Course enrollment checkout failed:", e);
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
   }
+}
+
+/** The card payment failed in the browser: free the place now (only if Stripe confirms it didn't go through). */
+export async function DELETE(request: NextRequest) {
+  const id = request.nextUrl.searchParams.get("payment_intent_id");
+  if (id && /^pi_[A-Za-z0-9_]+$/.test(id)) {
+    if (overLimit(`release-ip:${clientIp(request.headers)}`, 20, 10 * 60_000)) return NextResponse.json({ error: TOO_MANY }, { status: 429 });
+    await releaseCoursePurchase(id).catch((e) => console.error("Releasing a class place failed:", e));
+  }
+  return NextResponse.json({ ok: true });
 }

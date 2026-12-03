@@ -1,7 +1,8 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { MENU_TAG } from "@/lib/site-menu";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/authz";
 import { courseLearners, notify } from "@/lib/notifications";
@@ -13,15 +14,16 @@ import { blank, fail, type ActionResult } from "./common";
 import { optimizeCover } from "@/lib/cover-optimize";
 
 const refresh = () => {
-  revalidatePath("/admin/courses", "layout");
-  revalidatePath("/courses", "layout");
+  revalidatePath("/admin/self-paced-healing-journeys", "layout");
+  revalidatePath("/self-paced-healing-journeys", "layout");
   revalidatePath("/portal", "layout");
+  revalidateTag(MENU_TAG); // the journeys list in the mobile menu
 };
 
 // ---------- Packages ----------
 
 const packageSchema = z.object({
-  title: z.string().trim().min(1, "Please give the course a name.").max(150),
+  title: z.string().trim().min(1, "Please give the healing journey a name.").max(150),
   summary: z.string().max(200).nullable().optional(),
   description: z.string().max(10000).nullable().optional(),
   price: z.number({ invalid_type_error: "Please enter the AUD price." }).min(0.5, "The AUD price must be at least AUD 0.50.").max(10000),
@@ -106,10 +108,10 @@ export async function deleteLearningPackage(id: string): Promise<ActionResult> {
     where: { id },
     select: { imageKey: true, _count: { select: { enrollments: true, purchases: { where: { status: "PAID" } } } } },
   });
-  if (!p) return fail("This course was already deleted.");
-  if (p._count.enrollments || p._count.purchases) return fail("People have bought this course, so it can't be deleted. Archive it instead.");
+  if (!p) return fail("This healing journey was already deleted.");
+  if (p._count.enrollments || p._count.purchases) return fail("People have bought this healing journey, so it can't be deleted. Archive it instead.");
   const recent = await db.packagePurchase.count({ where: { packageId: id, status: "PENDING", createdAt: { gt: new Date(Date.now() - 2 * 60 * 60 * 1000) } } });
-  if (recent) return fail("Someone started paying for this course in the last 2 hours. Please try again later, or archive it now.");
+  if (recent) return fail("Someone started paying for this healing journey in the last 2 hours. Please try again later, or archive it now.");
   await db.$transaction([db.packagePurchase.deleteMany({ where: { packageId: id, status: { not: "PAID" } } }), db.learningPackage.delete({ where: { id } })]);
   if (p.imageKey && !isSiteImage(p.imageKey)) await deleteObject(p.imageKey);
   refresh();
@@ -195,7 +197,7 @@ export async function saveLesson(packageId: string, id: string | null, input: z.
         kind: "LESSON",
         title: `New lesson in ${pkg.title}`,
         body: data.title,
-        href: `/portal/courses/${packageId}`,
+        href: `/portal/self-paced-healing-journeys/${packageId}`,
         merge: { many: (n) => `${n} new lessons in ${pkg.title}` },
       });
     }
@@ -246,7 +248,7 @@ export async function setLearningCertificate(enrollmentId: string, input: { key:
   if (e.certificateKey && e.certificateKey !== input.key) await deleteObject(e.certificateKey);
   // First certificate: tell the learner it's ready.
   if (!e.certificateKey) {
-    await notify(e.userId, { kind: "CERTIFICATE", title: "Your certificate is ready", body: e.package.title, href: `/portal/courses/${e.package.id}` });
+    await notify(e.userId, { kind: "CERTIFICATE", title: "Your certificate is ready", body: e.package.title, href: `/portal/self-paced-healing-journeys/${e.package.id}` });
     await sendMail({ to: e.user.email, ...packageCertificateEmail({ name: e.user.name, packageTitle: e.package.title, packageId: e.package.id }) });
   }
   refresh();
@@ -273,12 +275,12 @@ export async function grantLearningPackage(userId: string, packageId: string): P
     db.learningPackage.findUnique({ where: { id: packageId }, select: { id: true } }),
   ]);
   if (!user || user.role !== "CLIENT") return fail("Person not found.");
-  if (!pkg) return fail("Course not found.");
+  if (!pkg) return fail("Healing journey not found.");
   const existing = await db.packageEnrollment.findUnique({ where: { userId_packageId: { userId, packageId } }, select: { id: true } });
   await db.packageEnrollment.upsert({ where: { userId_packageId: { userId, packageId } }, update: {}, create: { userId, packageId } });
   if (!existing) {
     const p = await db.learningPackage.findUnique({ where: { id: packageId }, select: { title: true } });
-    await notify(userId, { kind: "COURSE", title: `You now have the course ${p?.title ?? ""}`.trim(), body: "Start whenever you like, at your own pace.", href: `/portal/courses/${packageId}` });
+    await notify(userId, { kind: "COURSE", title: `You now have the healing journey ${p?.title ?? ""}`.trim(), body: "Start whenever you like, at your own pace.", href: `/portal/self-paced-healing-journeys/${packageId}` });
   }
   refresh();
   revalidatePath("/admin/clients", "layout");

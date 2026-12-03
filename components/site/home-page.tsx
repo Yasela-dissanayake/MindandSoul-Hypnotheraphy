@@ -1,9 +1,6 @@
 "use client";
 
-import { useClientViewer } from "@/components/site/viewer-context";
 import { useState } from "react";
-import { toast } from "sonner";
-import { EnquirySent, sentFrom, type SentEnquiry } from "@/components/site/enquiry-sent";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -25,59 +22,16 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { WaysToWork } from "@/components/site/ways-to-work";
-import { ENQUIRY_TOPICS } from "@/lib/enquiry-topics";
 import { PromotionPopup, PromotionSection } from "@/components/site/promotion";
 import { CardCarousel } from "@/components/site/card-carousel";
+import { ConsultationForm } from "@/components/site/enquiry-forms";
 import type { HomePromotion } from "@/lib/promotions";
-import { friendlyError } from "@/lib/friendly-error";
 
-/** The home page. `promotion` = the promotion running now (shown as a pop-up and as the 3rd section), if any. */
-export function HomePage({ promotion }: { promotion: HomePromotion | null }) {
-  const me = useClientViewer(); // signed in: their details are filled in
-  const [loading, setLoading] = useState(false);
-  // The enquiry that was just sent: the form shows a thank-you message instead.
-  const [sent, setSent] = useState<SentEnquiry | null>(null);
-
-  const handleSubmit = async (
-    e: React.FormEvent<HTMLFormElement>,
-    type: "question" | "consultation"
-  ) => {
-    e.preventDefault();
-    setLoading(true);
-    // setMessage("");
-
-    const form = e.currentTarget;
-    const formData = new FormData(form);
-    // const formData = new FormData(e.currentTarget);
-    const body = Object.fromEntries(formData.entries());
-    body.formType = type;
-
-    try {
-      const res = await fetch("/api/enquiries", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-
-      if (res.ok) {
-        // Show a thank-you message in place of the form.
-        form.reset();
-        setSent(sentFrom(type, body));
-      } else {
-        toast.error("Your message wasn't sent", {
-          description: (await res.json().catch(() => ({}))).error || "Please check your details and try again.",
-        });
-      }
-    } catch (err) {
-      console.error(err);
-      toast.error("Your message wasn't sent", {
-        description: friendlyError(err, "We couldn't send your message. Please try again in a moment."),
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
+/**
+ * The home page. `promotion` = the promotion running now (shown as a pop-up and as the 3rd section), if any.
+ * `supportOptions` = the Free Consultation's "Support With" list (the hypnotherapy sessions).
+ */
+export function HomePage({ promotion, supportOptions }: { promotion: HomePromotion | null; supportOptions: string[] }) {
   const testimonials = [
     {
       name: "Shabeena Packeerally",
@@ -181,12 +135,12 @@ export function HomePage({ promotion }: { promotion: HomePromotion | null }) {
             <div className="relative">
               <div className="relative h-[600px] rounded-2xl overflow-hidden shadow-2xl">
                 <Image
-                  src="/rangika3.jpeg"
-                  alt="Peaceful meditation and hypnotherapy session"
+                  src="/rangika-portrait.jpg"
+                  alt="Rangika, founder of Mind & Soul Works"
                   fill
                   priority
                   sizes="(min-width: 1024px) 50vw, 100vw"
-                  className="object-cover"
+                  className="object-cover object-[center_25%]"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-stone-900/20 to-transparent" />
               </div>
@@ -260,11 +214,11 @@ export function HomePage({ promotion }: { promotion: HomePromotion | null }) {
             </div>
             <div className="relative h-[500px] overflow-hidden rounded-2xl shadow-lg">
               <Image
-                src="/meditation group.jpeg"
+                src="/rangika-welcome.jpg"
                 alt="Rangika Mathew - Professional hypnotherapist and energy healer"
                 fill
                 sizes="(min-width: 1024px) 50vw, 100vw"
-                className="object-cover"
+                className="object-cover object-[75%_center]"
               />
             </div>
           </div>
@@ -451,7 +405,7 @@ export function HomePage({ promotion }: { promotion: HomePromotion | null }) {
                   <div>
                     <div className="font-semibold text-stone-800">Email</div>
                     <div className="text-stone-600">
-                      mindandsoulworks@gmail.com
+                      mindandsoulworksau@gmail.com
                     </div>
                   </div>
                 </div>
@@ -487,7 +441,7 @@ export function HomePage({ promotion }: { promotion: HomePromotion | null }) {
                 <div className="space-y-6">
                   <div className="text-center space-y-2">
                     <h3 className="text-xl font-semibold text-stone-800">
-                      Book Your Free Consultation
+                      Book Your Free 15-Minute Consultation
                     </h3>
                     {/* <p className="text-stone-600 text-sm">
                           15-minute phone call to discuss your goals and see if
@@ -495,120 +449,7 @@ export function HomePage({ promotion }: { promotion: HomePromotion | null }) {
                         </p> */}
                   </div>
 
-                  {sent?.type === "consultation" ? (
-                    <EnquirySent sent={sent} onAgain={() => setSent(null)} />
-                  ) : (
-                  <form
-                    onSubmit={(e) => handleSubmit(e, "consultation")}
-                    className="space-y-4"
-                  >
-                    <input suppressHydrationWarning type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-sm font-medium text-stone-700 mb-2">
-                          First Name *
-                        </label>
-                        <input suppressHydrationWarning
-                          type="text"
-                          required
-                          name="firstName"
-                          defaultValue={me?.firstName ?? undefined}
-                          className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-500"
-                          placeholder="Your first name"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-stone-700 mb-2">
-                          Last Name *
-                        </label>
-                        <input suppressHydrationWarning
-                          type="text"
-                          required
-                          name="lastName"
-                          defaultValue={me?.lastName ?? undefined}
-                          className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-500"
-                          placeholder="Your last name"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-stone-700 mb-2">
-                        Email Address *
-                      </label>
-                      <input suppressHydrationWarning
-                        type="email"
-                        required
-                        name="email"
-                        defaultValue={me?.email ?? undefined}
-                        className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-500"
-                        placeholder="your.email@example.com"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-stone-700 mb-2">
-                        Phone Number *
-                      </label>
-                      <input suppressHydrationWarning
-                        type="tel"
-                        required
-                        name="phone"
-                        defaultValue={me?.phone ?? undefined}
-                        className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-500"
-                        placeholder="+61 xxx xxx xxx"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-stone-700 mb-2">
-                        Preferred Contact Method
-                      </label>
-                      <select suppressHydrationWarning
-                        name="contactMethod"
-                        className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-500"
-                      >
-                        <option>Phone Call</option>
-                        <option>Email</option>
-                        <option>Text Message</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-stone-700 mb-2">
-                        What would you like to work on?
-                      </label>
-                      <select suppressHydrationWarning
-                        name="workOn"
-                        className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-500"
-                      >
-                        {ENQUIRY_TOPICS.map((t) => (
-                          <option key={t}>{t}</option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-stone-700 mb-2">
-                        Tell me more about your situation
-                      </label>
-                      <textarea suppressHydrationWarning
-                        name="details"
-                        rows={4}
-                        className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-500"
-                        placeholder="Share what you'd like to achieve and any questions you have..."
-                      />
-                    </div>
-
-                    <Button
-                      type="submit"
-                      disabled={loading}
-                      className="w-full bg-sage-600 hover:bg-sage-700 text-white"
-                    >
-                      Request Free Consultation
-                    </Button>
-                  </form>
-                  )}
+                  <ConsultationForm options={supportOptions} />
                 </div>
               </CardContent>
             </Card>
@@ -643,7 +484,7 @@ export function HomePage({ promotion }: { promotion: HomePromotion | null }) {
                   ["/hypnotherapy", "Clinical Hypnotherapy"],
                   ["/reiki-healing", "Reiki Energy Healing"],
                   ["/reiki-training", "Reiki Training"],
-                  ["/courses", "Courses"],
+                  ["/self-paced-healing-journeys", "Self-Paced Healing Journeys"],
                 ].map(([href, label]) => (
                   <Link
                     key={href}
@@ -672,7 +513,7 @@ export function HomePage({ promotion }: { promotion: HomePromotion | null }) {
               <h4 className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold">Contact Info</h4>
               <div className="space-y-2 text-sm text-brand-cream/70">
                 <div>+61 429 940 130</div>
-                <div>mindandsoulworks@gmail.com</div>
+                <div>mindandsoulworksau@gmail.com</div>
                 <div>Perth, Western Australia &amp; online worldwide</div>
               </div>
             </div>

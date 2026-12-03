@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { navigateTo } from "@/components/navigation-progress";
 import Link from "next/link";
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Award, ExternalLink, ImageIcon, Link2, Pencil, Plus, Upload, Video, X } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Award, ExternalLink, ImageIcon, Link2, Pencil, Plus, Tag, Upload, Video, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,6 +35,7 @@ import { ACCEPT_FILES, KIND_LABEL, kindForFile, type KindId } from "@/lib/catalo
 const VIDEO_ACCEPT = "video/mp4,video/quicktime,video/webm,video/x-m4v,.mp4,.mov,.m4v,.webm";
 import { ConfirmButton } from "./confirm-button";
 import { useAction } from "./use-action";
+import { EditorTabs, type EditorTab } from "./editor-tabs";
 import { cn } from "@/lib/utils";
 import { friendlyError } from "@/lib/friendly-error";
 import { UploadProgress } from "@/components/upload-progress";
@@ -90,24 +91,24 @@ export function NewPackageForm() {
               priceAed: Number(f.priceAed),
               imageKey: cover?.key ?? null,
             }),
-          "Course saved. Now add its lessons.",
-          (r) => r.ok && router.push(`/admin/courses/${(r.data as { id: string }).id}`),
+          "Healing journey saved. Now add its lessons.",
+          (r) => r.ok && router.push(`/admin/self-paced-healing-journeys/${(r.data as { id: string }).id}`),
         );
       }}
     >
       {/* 1. About the course */}
       <section className="space-y-4 rounded-2xl bg-white p-5 ring-1 ring-stone-200 sm:p-6">
-        <h2 className="font-serif text-xl text-stone-800">About the course</h2>
+        <h2 className="font-serif text-xl text-stone-800">About the healing journey</h2>
         <div className="space-y-1.5">
-          <Label htmlFor="nc-title">Course name</Label>
+          <Label htmlFor="nc-title">Healing journey name</Label>
           <Input id="nc-title" required maxLength={150} placeholder="e.g. Self-Hypnosis for Better Sleep" value={f.title} onChange={set("title")} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="nc-summary">Short summary</Label>
-          <Input id="nc-summary" maxLength={200} placeholder="One line shown on the course list" value={f.summary} onChange={set("summary")} />
+          <Input id="nc-summary" maxLength={200} placeholder="One line shown on the list of healing journeys" value={f.summary} onChange={set("summary")} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="nc-desc">About this course (website)</Label>
+          <Label htmlFor="nc-desc">About this healing journey (website)</Label>
           <PageTextEditor id="nc-desc" rows={12} maxLength={10000} bookButtons={false} value={f.description} onChange={(description) => setF((x) => ({ ...x, description }))} />
           <p className="text-xs text-stone-500">What people will learn, who it&apos;s for, how long it takes…</p>
         </div>
@@ -126,7 +127,7 @@ export function NewPackageForm() {
             )}
           </div>
           <div className="space-y-2">
-            <p className="text-sm text-stone-600">Shown on the course card and at the top of its page (JPG, PNG or WebP, wide works best).</p>
+            <p className="text-sm text-stone-600">Shown on the healing journey's card and at the top of its page (JPG, PNG or WebP, wide works best).</p>
             {uploading !== null && <UploadProgress pct={uploading} label="Uploading photo…" />}
             <div className="flex flex-wrap gap-2">
               <input suppressHydrationWarning ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && pickCover(e.target.files[0])} />
@@ -169,7 +170,7 @@ export function NewPackageForm() {
             Cancel
           </Button>
           <Button type="submit" disabled={pending || uploading !== null} className="bg-sage-600 hover:bg-sage-700">
-            {pending ? "Saving…" : "Save course"}
+            {pending ? "Saving…" : "Save healing journey"}
           </Button>
         </div>
       </div>
@@ -204,7 +205,7 @@ export function DeleteCourseButton({
         icon={icon}
         label={label}
         title={`"${title}" can't be deleted`}
-        description={`${learners} learner${learners === 1 ? " has" : "s have"} this course, so deleting it would take away what they paid for. ${
+        description={`${learners} learner${learners === 1 ? " has" : "s have"} this healing journey, so deleting it would take away what they paid for. ${
           archived ? "It's already archived: hidden from the website, and new people can't buy it." : "Archive it instead: it's hidden from the website and nobody new can buy it, but current learners keep it."
         }`}
         confirmLabel={archived ? "OK" : "Archive instead"}
@@ -216,8 +217,8 @@ export function DeleteCourseButton({
       icon={icon}
       label={label}
       title={`Delete "${title}"?`}
-      description="The course, its sections and lessons are deleted and it disappears from the website. Files and videos stay in your Library. This can't be undone."
-      onConfirm={() => run(() => deleteLearningPackage(id), "Course deleted", (r) => r.ok && onDeleted?.())}
+      description="The healing journey, its sections and lessons are deleted and it disappears from the website. Files and videos stay in your Library. This can't be undone."
+      onConfirm={() => run(() => deleteLearningPackage(id), "Healing journey deleted", (r) => r.ok && onDeleted?.())}
     />
   );
 }
@@ -226,8 +227,8 @@ export function DeleteCourseButton({
 export function NewPackageDialog() {
   return (
     <Button asChild className="bg-sage-600 hover:bg-sage-700">
-      <Link href="/admin/courses/new">
-        <Plus className="mr-2 h-4 w-4" /> New course
+      <Link href="/admin/self-paced-healing-journeys/new">
+        <Plus className="mr-2 h-4 w-4" /> New healing journey
       </Link>
     </Button>
   );
@@ -238,11 +239,12 @@ export function NewPackageDialog() {
 type Details = { id: string; slug: string; title: string; summary: string; description: string; price: number; priceAed: number | null; published: boolean; archived: boolean; lessons: number; learners: number };
 
 /**
- * A course's page in the admin: its details, then `children` (cover photo and lessons), then one bar at the
- * bottom with everything you can do: show it on the website, save, archive, delete.
+ * A healing journey's page in the admin, in tabs: the first of `tabs` (lessons), "Details & price" (this form), then
+ * the rest (cover photo, learners). One bar at the bottom has everything you can do: show it on the website, save,
+ * archive, delete.
  * The photo and lessons save as soon as they're changed; the details save with "Save changes".
  */
-export function PackageDetailsForm({ pkg, children }: { pkg: Details; children?: React.ReactNode }) {
+export function PackageDetailsForm({ pkg, tabs, openTab }: { pkg: Details; tabs: EditorTab[]; openTab?: string | null }) {
   const router = useRouter();
   const initial = {
     title: pkg.title,
@@ -280,59 +282,73 @@ export function PackageDetailsForm({ pkg, children }: { pkg: Details; children?:
       (r) => {
         if (!r.ok) return;
         setSaved(f);
-        navigateTo(router, "/admin/courses");
+        navigateTo(router, "/admin/self-paced-healing-journeys");
       },
     );
 
   return (
     <div className="space-y-6">
-      <section className="space-y-4 rounded-2xl bg-white p-5 ring-1 ring-stone-200">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-serif text-xl text-stone-800">Details</h2>
-          <span
-            className={cn(
-              "rounded-full px-3 py-1 text-xs font-medium",
-              pkg.archived ? "bg-stone-100 text-stone-600" : f.published ? "bg-sage-100 text-sage-800" : "bg-amber-100 text-amber-900",
-            )}
-          >
-            {pkg.archived ? "Archived" : f.published ? "On the website" : "Draft (hidden)"}
-          </span>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-[1fr_9rem_9rem]">
-          <div className="space-y-1.5">
-            <Label htmlFor="pd-title">Name</Label>
-            <Input id="pd-title" maxLength={150} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="pd-price">Price (AUD)</Label>
-            <Input id="pd-price" type="number" min={0.5} step={0.01} value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="pd-price-aed">Price (AED)</Label>
-            <Input
-              id="pd-price-aed"
-              type="number"
-              min={2}
-              step={0.01}
-              placeholder="Needed"
-              value={f.priceAed}
-              onChange={(e) => setF({ ...f, priceAed: e.target.value })}
-              className={cn(!f.priceAed.trim() && "border-amber-300 bg-amber-50")}
-            />
-          </div>
-        </div>
-        {!pkg.priceAed && <p className="-mt-2 text-xs text-amber-700">Add the AED price: visitors in the UAE see and pay it.</p>}
-        <div className="space-y-1.5">
-          <Label htmlFor="pd-summary">Short summary</Label>
-          <Input id="pd-summary" maxLength={200} placeholder="One line shown on the course list" value={f.summary} onChange={(e) => setF({ ...f, summary: e.target.value })} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="pd-desc">About this course</Label>
-          <PageTextEditor id="pd-desc" rows={10} maxLength={10000} bookButtons={false} value={f.description} onChange={(description) => setF((x) => ({ ...x, description }))} />
-        </div>
-      </section>
-
-      {children}
+      <EditorTabs
+        label="Healing journey sections"
+        initial={openTab}
+        tabs={[
+          ...tabs.slice(0, 1),
+          {
+            id: "details",
+            label: "Details & price",
+            icon: <Tag className="h-4 w-4" />,
+            alert: !pkg.priceAed || dirty,
+            content: (
+          <section className="space-y-4 rounded-2xl bg-white p-5 ring-1 ring-stone-200">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-serif text-xl text-stone-800">Details &amp; price</h2>
+              <span
+                className={cn(
+                  "rounded-full px-3 py-1 text-xs font-medium",
+                  pkg.archived ? "bg-stone-100 text-stone-600" : f.published ? "bg-sage-100 text-sage-800" : "bg-amber-100 text-amber-900",
+                )}
+              >
+                {pkg.archived ? "Archived" : f.published ? "On the website" : "Draft (hidden)"}
+              </span>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-[1fr_9rem_9rem]">
+              <div className="space-y-1.5">
+                <Label htmlFor="pd-title">Name</Label>
+                <Input id="pd-title" maxLength={150} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="pd-price">Price (AUD)</Label>
+                <Input id="pd-price" type="number" min={0.5} step={0.01} value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="pd-price-aed">Price (AED)</Label>
+                <Input
+                  id="pd-price-aed"
+                  type="number"
+                  min={2}
+                  step={0.01}
+                  placeholder="Needed"
+                  value={f.priceAed}
+                  onChange={(e) => setF({ ...f, priceAed: e.target.value })}
+                  className={cn(!f.priceAed.trim() && "border-amber-300 bg-amber-50")}
+                />
+              </div>
+            </div>
+            {!pkg.priceAed && <p className="-mt-2 text-xs text-amber-700">Add the AED price: visitors in the UAE see and pay it.</p>}
+            <div className="space-y-1.5">
+              <Label htmlFor="pd-summary">Short summary</Label>
+              <Input id="pd-summary" maxLength={200} placeholder="One line shown on the list of healing journeys" value={f.summary} onChange={(e) => setF({ ...f, summary: e.target.value })} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="pd-desc">About this healing journey</Label>
+              <PageTextEditor id="pd-desc" rows={10} maxLength={10000} bookButtons={false} value={f.description} onChange={(description) => setF((x) => ({ ...x, description }))} />
+            </div>
+          </section>
+            ),
+          },
+          ...tabs.slice(1),
+        ]}
+      />
 
       {/* Everything you can do with the course, in one place at the bottom. */}
       <div className="sticky bottom-0 z-10 -mx-4 flex flex-col gap-3 border-t border-stone-200 bg-stone-50/95 px-4 py-3 backdrop-blur md:-mx-8 md:flex-row md:items-center md:justify-between md:px-8">
@@ -343,7 +359,7 @@ export function PackageDetailsForm({ pkg, children }: { pkg: Details; children?:
             <label className="flex items-center gap-2 text-sm text-stone-700">
               <input suppressHydrationWarning type="checkbox" checked={f.published} onChange={(e) => setF((x) => ({ ...x, published: e.target.checked }))} /> Show on the website
               {saved.published && (
-                <a href={`/courses/${pkg.slug}`} target="_blank" rel="noreferrer" className="ml-2 inline-flex items-center gap-1 text-sage-700 hover:underline">
+                <a href={`/self-paced-healing-journeys/${pkg.slug}`} target="_blank" rel="noreferrer" className="ml-2 inline-flex items-center gap-1 text-sage-700 hover:underline">
                   View <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               )}
@@ -354,14 +370,14 @@ export function PackageDetailsForm({ pkg, children }: { pkg: Details; children?:
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <DeleteCourseButton id={pkg.id} title={pkg.title} learners={pkg.learners} archived={pkg.archived} onDeleted={() => navigateTo(router, "/admin/courses")} />
+          <DeleteCourseButton id={pkg.id} title={pkg.title} learners={pkg.learners} archived={pkg.archived} onDeleted={() => navigateTo(router, "/admin/self-paced-healing-journeys")} />
           <Button
             variant="ghost"
             size="sm"
             disabled={pending}
             className="text-stone-600"
             onClick={() =>
-              run(() => setLearningPackageArchived(pkg.id, !pkg.archived), pkg.archived ? "Restored" : "Archived. It's hidden from the website and learners.", (r) => r.ok && navigateTo(router, "/admin/courses"))
+              run(() => setLearningPackageArchived(pkg.id, !pkg.archived), pkg.archived ? "Restored" : "Archived. It's hidden from the website and learners.", (r) => r.ok && navigateTo(router, "/admin/self-paced-healing-journeys"))
             }
           >
             {pkg.archived ? <ArchiveRestore className="mr-1.5 h-4 w-4" /> : <Archive className="mr-1.5 h-4 w-4" />}

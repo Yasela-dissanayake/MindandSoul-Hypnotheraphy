@@ -38,7 +38,7 @@ export function HeroSlideshow({ images, interval = 6000 }: { images: { src: stri
           priority={i === 0}
           sizes="100vw"
           className={cn(
-            "object-cover transition-opacity duration-[1500ms] ease-in-out",
+            "object-cover transition-opacity [transition-duration:1500ms] ease-in-out",
             i === index ? "opacity-100" : "opacity-0",
             !still && i === index && "animate-[heroZoom_12s_ease-out_forwards]",
           )}

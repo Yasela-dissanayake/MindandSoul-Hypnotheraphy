@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Award, CheckCircle2, Download, Sparkles } from "lucide-react";
+import { ArrowLeft, Award, Download, Sparkles } from "lucide-react";
 import { requireClientPage } from "@/lib/authz";
 import { getStudentCourses } from "@/lib/material";
 import { Progress } from "@/components/ui/progress";
 import { ResourceItem } from "@/components/portal/resource-item";
 import { ModuleCompleteButton } from "@/components/portal/module-complete-button";
-import { cn } from "@/lib/utils";
+import { ModuleAccordion } from "@/components/portal/module-accordion";
 
 export default async function CoursePage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireClientPage();
@@ -58,31 +58,26 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
       {course.modules.length > 0 && (
         <section className="space-y-3">
           <h2 className="font-serif text-xl text-stone-800">Modules</h2>
+          <p className="-mt-2 text-sm text-stone-500">Open a module to see its material, then mark it done when you&apos;ve finished.</p>
           {course.modules.map((m, idx) => {
             const items = main.filter((i) => i.moduleId === m.id);
             const done = c.doneModules.has(m.id);
             return (
-              <details key={m.id} open={idx === nextIdx} className={cn("rounded-2xl bg-white ring-1", done ? "ring-sage-200" : "ring-stone-200")}>
-                <summary className="flex cursor-pointer list-none items-center gap-3 p-4">
-                  {done ? (
-                    <CheckCircle2 className="h-5 w-5 shrink-0 text-sage-500" />
-                  ) : (
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-stone-100 text-xs text-stone-600">{idx + 1}</span>
-                  )}
-                  <span className="flex-1 font-medium text-stone-800">{m.title}</span>
-                  <span className="text-xs text-stone-500">
-                    {items.length} item{items.length === 1 ? "" : "s"}
-                  </span>
-                </summary>
-                <div className="space-y-3 px-4 pb-4">
-                  {m.description && <p className="whitespace-pre-line text-sm text-stone-600">{m.description}</p>}
-                  {items.map((i) => (
-                    <ResourceItem key={i.id} r={i.resource} note={i.note} />
-                  ))}
-                  {items.length === 0 && <p className="text-sm text-stone-500">Material for this module is coming soon.</p>}
-                  <ModuleCompleteButton moduleId={m.id} done={done} />
-                </div>
-              </details>
+              <ModuleAccordion
+                key={m.id}
+                number={idx + 1}
+                title={m.title}
+                meta={`${items.length} item${items.length === 1 ? "" : "s"}`}
+                done={done}
+                defaultOpen={idx === nextIdx}
+              >
+                {m.description && <p className="whitespace-pre-line text-sm text-stone-600">{m.description}</p>}
+                {items.map((i) => (
+                  <ResourceItem key={i.id} r={i.resource} note={i.note} />
+                ))}
+                {items.length === 0 && <p className="text-sm text-stone-500">Material for this module is coming soon.</p>}
+                <ModuleCompleteButton moduleId={m.id} done={done} />
+              </ModuleAccordion>
             );
           })}
         </section>

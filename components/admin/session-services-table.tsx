@@ -15,7 +15,7 @@ const GROUPS = [
 /** The one-to-one services sold on the website with their prices, grouped by website tab. */
 export async function SessionServicesTable({ categories }: { categories: Service[] }) {
   const services = await db.sessionService.findMany({
-    where: { category: { in: categories } },
+    where: { category: { in: categories }, courseId: null }, // private Reiki classes are set up on their training
     orderBy: [{ category: "asc" }, { order: "asc" }, { title: "asc" }],
     include: { options: { orderBy: [{ order: "asc" }, { sessions: "asc" }] }, _count: { select: { plans: true } } },
   });

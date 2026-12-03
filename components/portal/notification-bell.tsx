@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  AlarmClock,
   Award,
   Bell,
   BookOpen,
@@ -53,6 +54,7 @@ const ICON: Record<string, typeof Bell> = {
   CERTIFICATE: Award,
   COURSE: BookOpen,
   LESSON: BookOpen,
+  REMINDER: AlarmClock,
   // Rangika's
   NEW_BOOKING: CalendarCheck,
   CLASS_SALE: ShoppingBag,
