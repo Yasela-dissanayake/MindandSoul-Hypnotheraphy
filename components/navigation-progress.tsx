@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { BrandLoader } from "@/components/ui/brand-loader";
 
 // A thin bar at the top of the screen while the next page loads or a save is in progress.
 // - Page changes: starts when an internal link is clicked, finishes when the new URL renders.
@@ -121,10 +121,9 @@ function Bar() {
         <div className="h-full bg-sage-500 shadow-[0_0_8px_rgba(92,115,92,0.6)] transition-[width] duration-200 ease-out" style={{ width: `${width}%` }} />
       </div>
       {overlay && (
-        <div className="fixed inset-0 z-[99] flex items-center justify-center bg-white/60 backdrop-blur-[2px] animate-in fade-in-0 duration-200">
-          <div className="flex flex-col items-center gap-3 rounded-2xl bg-white px-8 py-6 shadow-lg ring-1 ring-stone-200" role="status" aria-live="polite">
-            <Loader2 className="h-9 w-9 animate-spin text-sage-600" aria-hidden />
-            <p className="text-sm text-stone-600">Loading…</p>
+        <div className="fixed inset-0 z-[99] flex items-center justify-center bg-brand-cream/70 backdrop-blur-sm animate-in fade-in-0 duration-300">
+          <div className="rounded-3xl bg-white/90 px-10 py-8 shadow-xl shadow-sage-900/10 ring-1 ring-gold-100 animate-in zoom-in-95 fade-in-0 duration-300">
+            <BrandLoader />
           </div>
         </div>
       )}

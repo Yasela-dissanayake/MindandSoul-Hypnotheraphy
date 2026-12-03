@@ -262,3 +262,46 @@ body {
     transition: none;
   }
 }
+
+/* The Mind & Soul Works loader (components/ui/brand-loader.tsx) */
+@keyframes msw-breathe {
+  0%, 100% { transform: scale(0.92); }
+  50% { transform: scale(1.04); }
+}
+@keyframes msw-ripple {
+  0% { transform: scale(0.7); opacity: 0.7; }
+  100% { transform: scale(1.55); opacity: 0; }
+}
+@keyframes msw-turn {
+  to { transform: rotate(360deg); }
+}
+@keyframes msw-dot {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
+  40% { transform: translateY(-4px); opacity: 1; }
+}
+.msw-loader-breathe {
+  animation: msw-breathe 2.4s ease-in-out infinite;
+}
+.msw-loader-ripple {
+  animation: msw-ripple 2.4s ease-out infinite;
+}
+.msw-loader-arc {
+  /* a gold arc that fades along its length, cut into a thin ring */
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(217, 180, 90, 0) 40deg, #d9b45a 300deg, #b8913a 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  animation: msw-turn 1.3s linear infinite;
+}
+.msw-loader-dot {
+  animation: msw-dot 1.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .msw-loader-breathe,
+  .msw-loader-ripple,
+  .msw-loader-dot {
+    animation: none;
+  }
+  .msw-loader-arc {
+    animation-duration: 3s;
+  }
+}

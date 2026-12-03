@@ -1,5 +1,6 @@
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { BrandLoader } from "@/components/ui/brand-loader";
 
 export function Spinner({ className, label }: { className?: string; label?: string }) {
   return (
@@ -11,13 +12,10 @@ export function Spinner({ className, label }: { className?: string; label?: stri
 }
 
 /** Full-area loading state for pages (used by loading.tsx files). */
-export function PageLoading({ label = "Loading…" }: { label?: string }) {
+export function PageLoading({ label = "Loading" }: { label?: string }) {
   return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-stone-500">
-      <Loader2 className="h-8 w-8 animate-spin text-sage-600" aria-hidden />
-      <p className="text-sm" role="status" aria-live="polite">
-        {label}
-      </p>
+    <div className="flex min-h-[50vh] items-center justify-center">
+      <BrandLoader label={label.replace(/…$/, "")} />
     </div>
   );
 }
