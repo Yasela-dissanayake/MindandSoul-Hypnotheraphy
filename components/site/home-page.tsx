@@ -79,25 +79,25 @@ export function HomePage({ promotion, supportOptions }: { promotion: HomePromoti
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <div className="space-y-8">
               <div className="space-y-4">
-                <Badge className="gap-2 bg-gold-50 py-1 font-medium tracking-wide text-gold-800 ring-1 ring-gold-200 hover:bg-gold-50">
+                <Badge className="intro-up gap-2 bg-gold-50 py-1 font-medium tracking-wide text-gold-800 ring-1 ring-gold-200 hover:bg-gold-50" style={{ "--d": "80ms" } as React.CSSProperties}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/brand/lotus.svg" alt="" width={18} height={11} className="h-[11px] w-[18px]" />
                   Heal Within. Grow Beyond.
                 </Badge>
-                <h1 className="text-4xl lg:text-6xl font-serif text-stone-800 leading-tight">
+                <h1 className="intro-up text-4xl lg:text-6xl font-serif text-stone-800 leading-tight" style={{ "--d": "200ms" } as React.CSSProperties}>
                   A nurturing space for
                   <span className="text-sage-600"> mind, body and soul</span>
                 </h1>
-                <p className="text-lg text-stone-600 leading-relaxed">
+                <p className="intro-up text-lg text-stone-600 leading-relaxed" style={{ "--d": "380ms" } as React.CSSProperties}>
                   Supporting your journey towards inner balance, emotional
                   wellbeing, spiritual connection and personal transformation.
                 </p>
-                <p className="text-sm font-medium tracking-wide text-sage-700">
+                <p className="intro-up text-sm font-medium tracking-wide text-sage-700" style={{ "--d": "500ms" } as React.CSSProperties}>
                   Clinical Hypnotherapy · Reiki Energy Healing · Animal
                   Reiki/Communication · Reiki Training
                 </p>
               </div>
-              <div className="flex flex-col sm:flex-row gap-4">
+              <div className="intro-up flex flex-col sm:flex-row gap-4" style={{ "--d": "620ms" } as React.CSSProperties}>
                 <Link href="#journey">
                   <Button
                     size="lg"
@@ -117,7 +117,7 @@ export function HomePage({ promotion, supportOptions }: { promotion: HomePromoti
                   </Button>
                 </Link>
               </div>
-              <div className="flex items-center gap-6 pt-4">
+              <div className="intro-up flex items-center gap-6 pt-4" style={{ "--d": "760ms" } as React.CSSProperties}>
                 <div className="flex items-center gap-2">
                   <CheckCircle className="h-5 w-5 text-sage-600" />
                   <span className="text-sm text-stone-600">
@@ -133,7 +133,7 @@ export function HomePage({ promotion, supportOptions }: { promotion: HomePromoti
               </div>
             </div>
             <div className="relative">
-              <div className="relative h-[600px] rounded-2xl overflow-hidden shadow-2xl">
+              <div className="intro-zoom relative h-[600px] rounded-2xl overflow-hidden shadow-2xl" style={{ "--d": "150ms" } as React.CSSProperties}>
                 <Image
                   src="/rangika-portrait.jpg"
                   alt="Rangika, founder of Mind & Soul Works"
@@ -144,7 +144,7 @@ export function HomePage({ promotion, supportOptions }: { promotion: HomePromoti
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-stone-900/20 to-transparent" />
               </div>
-              <div className="absolute -bottom-6 -left-6 bg-white rounded-xl p-6 shadow-lg border border-stone-200">
+              <div className="intro-up absolute -bottom-6 -left-6 bg-white rounded-xl p-6 shadow-lg border border-stone-200" style={{ "--d": "900ms" } as React.CSSProperties}>
                 <div className="flex items-center gap-3">
                   <div className="flex -space-x-2">
                     {/* Placeholder portraits (AI-generated, not real people); swap for real client photos (with their permission). */}

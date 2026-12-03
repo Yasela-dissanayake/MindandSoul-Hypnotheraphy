@@ -209,3 +209,56 @@ body {
   font-size: 1rem;
   color: #292524;
 }
+
+/* ---------------------------------------------------------------------------
+   Website animations (gentle, and switched off for people who prefer less motion)
+   - .page-enter     each page fades in with a slight rise when you open it (app/(site)/template.tsx)
+   - .intro-up/zoom  the home page hero, in order (--d = delay)
+   - .reveal         sections and cards fade up as they scroll into view (components/site/scroll-reveal.tsx)
+   Animations only run "backwards" (before they start) so nothing keeps a transform afterwards:
+   sticky boxes and pop-ups inside keep working normally.
+   --------------------------------------------------------------------------- */
+@keyframes msw-page-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes msw-fade-up {
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes msw-zoom-in {
+  from { opacity: 0; transform: scale(1.04); }
+  to { opacity: 1; transform: none; }
+}
+.page-enter {
+  animation: msw-page-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.intro-up {
+  animation: msw-fade-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) backwards;
+}
+.intro-zoom {
+  animation: msw-zoom-in 1.2s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) backwards;
+}
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+}
+.reveal.reveal-in {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .intro-up,
+  .intro-zoom {
+    animation: none;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
