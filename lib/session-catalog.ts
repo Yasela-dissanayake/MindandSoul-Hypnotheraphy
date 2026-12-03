@@ -5,8 +5,23 @@ import { db } from "@/lib/db";
 // Prices come from here on the server: never from the browser.
 
 export const serviceWithOptions = {
-  options: { orderBy: [{ order: "asc" }, { sessions: "asc" }] },
+  options: {
+    orderBy: [{ order: "asc" }, { sessions: "asc" }],
+    // Its self-paced (recorded) version, when Rangika has linked one.
+    include: { selfPaced: { select: { slug: true, published: true, archived: true } } },
+  },
 } satisfies Prisma.SessionServiceInclude;
+
+export const SELF_PACED_PAGE = "/self-paced-healing-journeys";
+
+/**
+ * Where a price's "self-paced" button goes: its linked Self-Paced Healing Journey when that's on the website,
+ * otherwise the Self-Paced Healing Journeys page.
+ */
+export function selfPacedHref(o: { selfPaced?: { slug: string; published: boolean; archived: boolean } | null }) {
+  const p = o.selfPaced;
+  return p && p.published && !p.archived ? `${SELF_PACED_PAGE}/${p.slug}` : SELF_PACED_PAGE;
+}
 
 export type ServiceWithOptions = Prisma.SessionServiceGetPayload<{ include: typeof serviceWithOptions }>;
 

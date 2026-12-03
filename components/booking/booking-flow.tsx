@@ -2,7 +2,7 @@
 
 import { consultationHref, inPersonEnquiryHref, serviceEnquiryHref } from "@/lib/site-routes";
 import { InPersonEnquiry } from "@/components/booking/in-person-enquiry";
-import { SelfPacedLink } from "@/components/booking/self-paced-link";
+import { SELF_PACED_HREF, SelfPacedLink } from "@/components/booking/self-paced-link";
 import { useState } from "react";
 import Link from "next/link";
 import { loadStripe } from "@stripe/stripe-js";
@@ -36,6 +36,7 @@ export type BookingOption = {
   currency: "aud" | "aed";
   free?: boolean;
   recorded?: boolean; // also offered as a Self-Paced Healing Journey (recorded)
+  selfPacedHref?: string; // where its recorded version is: the linked journey, or the Self-Paced Healing Journeys page
 };
 export type BookingService = {
   id: string;
@@ -282,7 +283,8 @@ export function BookingFlow({
         {service && option && chosenMode === "RECORDED" && (
           <Step n={2} title="Self-paced recorded journey">
             <SelfPacedLink
-              available={selfPacedAvailable}
+              available={selfPacedAvailable || Boolean(option.selfPacedHref && option.selfPacedHref !== SELF_PACED_HREF)}
+              href={option.selfPacedHref}
               onChooseOnline={modes.includes("DISTANCE") ? () => (setMode("DISTANCE"), setSlot(null), setDate(null)) : undefined}
             />
           </Step>

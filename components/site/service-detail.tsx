@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ArrowLeft, Clock, Globe, MapPin, MessageCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarCheck, Clock, Globe, Headphones, MapPin, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { ServiceWithOptions } from "@/lib/session-catalog";
+import { selfPacedHref, SELF_PACED_PAGE, type ServiceWithOptions } from "@/lib/session-catalog";
 import { classPrice, formatPrice, type Currency } from "@/lib/currency";
 import { coverUrl } from "@/lib/covers";
 import { CATEGORY, bookingHref, inPersonEnquiryHref, serviceEnquiryHref } from "@/lib/site-routes";
@@ -14,6 +14,20 @@ import { WasPrice } from "@/components/site/offer-badge";
 import { CARD_SIZES, CoverImage } from "@/components/site/cover-image";
 
 type Promo = Awaited<ReturnType<typeof getActivePromotion>>;
+type Option = ServiceWithOptions["options"][number];
+
+/**
+ * The session counts a tab heading names: "3-Session Journey — …" → [3], "Live Online Journey — 3 or 5-Session …"
+ * → [3, 5]. A step tab like "Session 1 — …" names none.
+ */
+function sessionCounts(heading: string): number[] {
+  const out = new Set<number>();
+  for (const m of heading.matchAll(/(\d{1,2})((?:\s*(?:,|or|and|&|\/)\s*\d{1,2})*)\s*-?\s*sessions?\b/gi)) {
+    out.add(Number(m[1]));
+    for (const n of m[2].matchAll(/\d{1,2}/g)) out.add(Number(n[0]));
+  }
+  return [...out];
+}
 
 /**
  * One service's page (a Clinical Hypnotherapy area, Reiki, or an animal service): Rangika's page text on the left,
@@ -31,6 +45,69 @@ export function ServiceDetail({ s, currency, promo }: { s: ServiceWithOptions; c
   const single = s.options.find((o) => o.sessions === 1 && !o.mode);
   // Hypnotherapy: the Free Consultation; corporate, Reiki and Animal Reiki: the General Enquiry.
   const enquiry = serviceEnquiryHref(s);
+  // An option's price as the visitor sees it (their currency, any promotion), and its booking button text.
+  const priceOf = (o: Option) => {
+    const usual = classPrice(o, currency);
+    return { ...usual, amount: discounted(usual.amount, pct) };
+  };
+  const bookLabel = (o: Option) => (o.id === freeId ? "Book your free session" : `Book ${o.sessions > 1 ? o.title.toLowerCase() : "this session"}`);
+
+  /**
+   * Buttons at the bottom of a tab in the page text, so people can book the option they've just read about:
+   * "3-Session Journey — …" books the 3-session price; "Live Online Journey — 3 or 5-Session …" offers both;
+   * "Self-Paced Journey — …" opens the recorded version (its linked Self-Paced Healing Journey, or that page).
+   * Tabs that aren't about one of the prices (steps, sessions of a journey, reasons…) get nothing.
+   */
+  const tabAction = (heading: string) => {
+    if (s.enquiryOnly || s.options.length === 0) return null;
+    const counts = sessionCounts(heading);
+    const named = (list: Option[]) => (counts.length ? list.filter((o) => counts.includes(o.sessions)) : list);
+
+    if (/self[\s-]?paced|recorded/i.test(heading)) {
+      const recorded = named(s.options.filter((o) => o.recorded));
+      if (recorded.length === 0) return null;
+      // One button per place it goes (unlinked ones all go to the Self-Paced Healing Journeys page).
+      const links = new Map<string, Option[]>();
+      for (const o of recorded) links.set(selfPacedHref(o), [...(links.get(selfPacedHref(o)) ?? []), o]);
+      return (
+        <TabButtons>
+          {[...links].map(([href, opts]) => (
+            <Button key={href} asChild variant="outline" className="border-sage-300 bg-white text-sage-800 hover:bg-sage-50">
+              <Link href={href}>
+                <Headphones className="mr-2 h-4 w-4" aria-hidden />
+                {href === SELF_PACED_PAGE
+                  ? "Explore Self-Paced Healing Journeys"
+                  : links.size > 1
+                    ? `Start the ${opts.map((o) => o.sessions).join(" or ")}-session self-paced journey`
+                    : "Start the self-paced journey"}
+                <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
+              </Link>
+            </Button>
+          ))}
+        </TabButtons>
+      );
+    }
+
+    // A live journey: the prices it names, or every price for "Live Online Journey — …" without a number.
+    const live = counts.length ? named(s.options) : /\blive\b|\bonline\b/i.test(heading) ? s.options : [];
+    if (live.length === 0) return null;
+    return (
+      <TabButtons hint={live.some((o) => o.sessions > 1) ? "Book your first live session now, and the others from your private space whenever it suits you." : undefined}>
+        {live.map((o) => {
+          const p = priceOf(o);
+          return (
+            <Button key={o.id} asChild className="bg-sage-600 text-white hover:bg-sage-700">
+              <Link href={bookingHref(s.slug, { sessions: o.sessions, mode: o.mode })}>
+                <CalendarCheck className="mr-2 h-4 w-4" aria-hidden />
+                {bookLabel(o)}
+                <span className="ml-2 font-normal text-sage-100">· {o.id === freeId ? "Free" : formatPrice(p.amount, p.currency)}</span>
+              </Link>
+            </Button>
+          );
+        })}
+      </TabButtons>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-sage-50 to-white">
@@ -77,7 +154,7 @@ export function ServiceDetail({ s, currency, promo }: { s: ServiceWithOptions; c
                 <ul className="space-y-3">
                   {s.options.map((o) => {
                     const usual = classPrice(o, currency);
-                    const p = { ...usual, amount: discounted(usual.amount, pct) };
+                    const p = priceOf(o);
                     const isFree = o.id === freeId;
                     return (
                       <li key={o.id} className="space-y-2 rounded-xl p-3 ring-1 ring-stone-200">
@@ -106,7 +183,7 @@ export function ServiceDetail({ s, currency, promo }: { s: ServiceWithOptions; c
                           <div className="space-y-2 pt-1">
                             <Button asChild size="sm" className="w-full bg-sage-600 text-white hover:bg-sage-700">
                               <Link href={bookingHref(s.slug, { sessions: o.sessions, mode: o.mode })}>
-                                {isFree ? "Book your free session" : `Book ${o.sessions > 1 ? o.title.toLowerCase() : "this session"}`}
+                                {bookLabel(o)}
                               </Link>
                             </Button>
                           </div>
@@ -136,18 +213,28 @@ export function ServiceDetail({ s, currency, promo }: { s: ServiceWithOptions; c
               <CoverImage src={cover} priority sizes="(min-width: 1024px) 800px, 100vw" className="h-56 w-full rounded-2xl object-cover sm:h-72 lg:h-80" />
             )}
             {s.body ? (
-              <RichText text={s.body} fold />
+              <RichText text={s.body} fold tabAction={tabAction} />
             ) : (
               // No page text yet: the older short fields (About + one point per line).
               <RichText
                 text={[s.details ?? "", ...(s.highlights ? ["## How it can help", ...s.highlights.split("\n").filter((l) => l.trim()).map((l) => `- ${l.trim()}`)] : [])].join("\n\n")}
               />
             )}
-            {/* Booking and enquiry buttons live only in the box on the right ("Choose your support"). */}
+            {/* Booking buttons: in the box on the right ("Choose your support"), and under each journey's tab in the page text. */}
           </div>
 
         </div>
       </div>
+    </div>
+  );
+}
+
+/** The row of buttons at the bottom of a tab in the page text. */
+function TabButtons({ children, hint }: { children: React.ReactNode; hint?: string }) {
+  return (
+    <div className="mt-2 space-y-2 border-t border-stone-100 pt-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">{children}</div>
+      {hint && <p className="text-xs text-stone-500">{hint}</p>}
     </div>
   );
 }

@@ -11,11 +11,14 @@ export const SELF_PACED_HREF = "/self-paced-healing-journeys";
 
 export function SelfPacedLink({
   available,
+  href = SELF_PACED_HREF,
   onChooseOnline,
   className,
 }: {
-  /** At least one Self-Paced Healing Journey is published on the website. */
+  /** At least one Self-Paced Healing Journey is published on the website (or this one is linked and published). */
   available: boolean;
+  /** This journey's own Self-Paced Healing Journey when Rangika has linked it; otherwise the list of them. */
+  href?: string;
   /** Switches the booking to the live online journey (when that's offered). */
   onChooseOnline?: () => void;
   className?: string;
@@ -55,7 +58,7 @@ export function SelfPacedLink({
         recordings you can return to whenever you need.
       </p>
       <Button asChild className="bg-sage-600 text-white hover:bg-sage-700">
-        <Link href={SELF_PACED_HREF}>View Self-Paced Healing Journeys</Link>
+        <Link href={href}>{href === SELF_PACED_HREF ? "View Self-Paced Healing Journeys" : "Open the self-paced journey"}</Link>
       </Button>
     </div>
   );

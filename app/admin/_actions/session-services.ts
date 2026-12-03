@@ -216,6 +216,8 @@ const optionSchema = z.object({
   mode: z.enum(["IN_PERSON", "DISTANCE"]).nullable(),
   note: z.string().max(200).optional().nullable(),
   recorded: z.boolean().optional().default(false),
+  /** The Self-Paced Healing Journey with its recordings (only kept when `recorded`). */
+  selfPacedId: z.string().max(40).optional().nullable(),
 });
 
 export async function saveSessionOption(serviceId: string, optionId: string | null, input: z.input<typeof optionSchema>): Promise<ActionResult> {
@@ -227,7 +229,13 @@ export async function saveSessionOption(serviceId: string, optionId: string | nu
   if (!d.priceAed) return fail("Please enter the AED price too (visitors in the UAE see it).");
   const priceAed = Math.round(d.priceAed * 100);
   if (priceAed < 200) return fail("The AED price must be at least AED 2.");
-  const data = { title: d.title, sessions: d.sessions, price: Math.round(d.price * 100), priceAed, mode: d.mode, note: blank(d.note), recorded: d.recorded };
+  let selfPacedId: string | null = null;
+  if (d.recorded && d.selfPacedId) {
+    const pack = await db.learningPackage.findUnique({ where: { id: d.selfPacedId }, select: { id: true } });
+    if (!pack) return fail("That Self-Paced Healing Journey was deleted. Please choose another.");
+    selfPacedId = pack.id;
+  }
+  const data = { title: d.title, sessions: d.sessions, price: Math.round(d.price * 100), priceAed, mode: d.mode, note: blank(d.note), recorded: d.recorded, selfPacedId };
   if (optionId) {
     const o = await db.sessionOption.findFirst({ where: { id: optionId, serviceId }, select: { id: true } });
     if (!o) return fail("Price not found.");

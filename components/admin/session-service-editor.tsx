@@ -58,7 +58,12 @@ export type EditorOption = {
   mode: "IN_PERSON" | "DISTANCE" | null;
   note: string;
   recorded: boolean;
+  /** The linked Self-Paced Healing Journey (its recordings), if any. */
+  selfPacedId: string | null;
 };
+
+/** A Self-Paced Healing Journey that a price's recorded version can link to. */
+export type SelfPacedChoice = { id: string; title: string; published: boolean };
 
 const TAB_PATH = { HYPNOTHERAPY: "/hypnotherapy", REIKI_HEALING: "/reiki-healing", ANIMAL_REIKI: "/reiki-healing" } as const;
 
@@ -571,7 +576,7 @@ export function SessionServiceForm({ service, cover }: { service: EditorService;
   );
 }
 
-function OptionForm({ serviceId, option, onDone }: { serviceId: string; option: EditorOption | null; onDone: () => void }) {
+function OptionForm({ serviceId, option, packs, onDone }: { serviceId: string; option: EditorOption | null; packs: SelfPacedChoice[]; onDone: () => void }) {
   const [f, setF] = useState({
     title: option?.title ?? "",
     sessions: String(option?.sessions ?? 1),
@@ -580,7 +585,9 @@ function OptionForm({ serviceId, option, onDone }: { serviceId: string; option: 
     mode: option?.mode ?? "",
     note: option?.note ?? "",
     recorded: option?.recorded ?? false,
+    selfPacedId: option?.selfPacedId ?? "",
   });
+  const linked = packs.find((p) => p.id === f.selfPacedId);
   const { pending, run } = useAction();
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   return (
@@ -621,9 +628,36 @@ function OptionForm({ serviceId, option, onDone }: { serviceId: string; option: 
         <input suppressHydrationWarning type="checkbox" className="mt-0.5" checked={f.recorded} onChange={(e) => setF({ ...f, recorded: e.target.checked })} />
         <span>
           Also offered as a Self-Paced Healing Journey (recorded)
-          <span className="block text-xs text-stone-500">The booking page then shows a &quot;Self-paced recorded&quot; choice for this price, linking to the Self-Paced Healing Journeys.</span>
+          <span className="block text-xs text-stone-500">
+            The service page and booking page then show a &quot;self-paced&quot; button for this price, linking to its recorded journey.
+          </span>
         </span>
       </label>
+      {f.recorded && (
+        <div className="space-y-1 rounded-lg bg-white p-3 ring-1 ring-stone-200">
+          <Label htmlFor={`op-pack-${option?.id ?? "new"}`}>Self-paced journey to link to</Label>
+          <select
+            suppressHydrationWarning
+            id={`op-pack-${option?.id ?? "new"}`}
+            className={selectCls}
+            value={f.selfPacedId}
+            onChange={(e) => setF({ ...f, selfPacedId: e.target.value })}
+          >
+            <option value="">None yet: link to the Self-Paced Healing Journeys page</option>
+            {packs.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.title}
+                {p.published ? "" : " (draft)"}
+              </option>
+            ))}
+          </select>
+          <p className="text-xs text-stone-500">
+            {linked && !linked.published
+              ? "This journey is still a draft, so the button goes to the Self-Paced Healing Journeys page until you publish it."
+              : "Add the recordings under Self-Paced Healing Journeys, then choose that journey here."}
+          </p>
+        </div>
+      )}
       <div className="flex gap-2">
         <Button
           disabled={pending}
@@ -639,6 +673,7 @@ function OptionForm({ serviceId, option, onDone }: { serviceId: string; option: 
                   mode: f.mode === "" ? null : (f.mode as "IN_PERSON" | "DISTANCE"),
                   note: f.note,
                   recorded: f.recorded,
+                  selfPacedId: f.recorded && f.selfPacedId ? f.selfPacedId : null,
                 }),
               "Price saved",
               (r) => r.ok && onDone(),
@@ -658,7 +693,7 @@ function OptionForm({ serviceId, option, onDone }: { serviceId: string; option: 
 const fmt = (cents: number, cur: string) => `${cur} ${(cents / 100).toLocaleString("en-AU", { maximumFractionDigits: 2 })}`;
 
 /** Single session and packages, each with an AUD and (optional) AED price. */
-export function SessionOptionsEditor({ serviceId, options }: { serviceId: string; options: EditorOption[] }) {
+export function SessionOptionsEditor({ serviceId, options, packs = [] }: { serviceId: string; options: EditorOption[]; packs?: SelfPacedChoice[] }) {
   const [editing, setEditing] = useState<string | null>(null); // option id, "new", or null
   const { pending, run } = useAction();
   return (
@@ -674,13 +709,13 @@ export function SessionOptionsEditor({ serviceId, options }: { serviceId: string
           </Button>
         )}
       </div>
-      {editing === "new" && <OptionForm serviceId={serviceId} option={null} onDone={() => setEditing(null)} />}
+      {editing === "new" && <OptionForm serviceId={serviceId} option={null} packs={packs} onDone={() => setEditing(null)} />}
       {options.length === 0 && editing !== "new" && <p className="text-sm text-stone-500">No prices yet.</p>}
       <ul className="space-y-2">
         {options.map((o, i) =>
           editing === o.id ? (
             <li key={o.id}>
-              <OptionForm serviceId={serviceId} option={o} onDone={() => setEditing(null)} />
+              <OptionForm serviceId={serviceId} option={o} packs={packs} onDone={() => setEditing(null)} />
             </li>
           ) : (
             <li key={o.id} className="flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 ring-1 ring-stone-200">
@@ -690,7 +725,7 @@ export function SessionOptionsEditor({ serviceId, options }: { serviceId: string
                   <span className="text-sm font-normal text-stone-500">
                     · {o.sessions} session{o.sessions === 1 ? "" : "s"}
                     {o.mode ? ` · ${o.mode === "IN_PERSON" ? "in person only" : "online only"}` : ""}
-                    {o.recorded ? " · also self-paced (recorded)" : ""}
+                    {o.recorded ? ` · also self-paced: ${packs.find((p) => p.id === o.selfPacedId)?.title ?? "links to the Self-Paced Healing Journeys page"}` : ""}
                   </span>
                 </p>
                 <p className="text-sm text-stone-600">

@@ -20,7 +20,7 @@ const SITE_PATH = { HYPNOTHERAPY: "/hypnotherapy", REIKI_HEALING: "/reiki-healin
 export default async function SessionServiceEditPage({ params, searchParams }: { params: Promise<{ area: string; id: string }>; searchParams: Promise<{ tab?: string }> }) {
   await requireAdminPage();
   const [{ area, id }, { tab }] = await Promise.all([params, searchParams]);
-  const [s, tz] = await Promise.all([
+  const [s, tz, packs] = await Promise.all([
     db.sessionService.findUnique({
       where: { id },
       include: {
@@ -43,6 +43,8 @@ export default async function SessionServiceEditPage({ params, searchParams }: {
       },
     }),
     viewerTimezone(),
+    // Self-Paced Healing Journeys a price's recorded version can link to.
+    db.learningPackage.findMany({ where: { archived: false }, orderBy: [{ order: "asc" }, { title: "asc" }], select: { id: true, title: true, published: true } }),
   ]);
   if (!s) notFound();
   if (area !== areaOf(s.category)) redirect(serviceEditHref(s.id, s.category)); // moved to the other website tab
@@ -106,7 +108,9 @@ export default async function SessionServiceEditPage({ params, searchParams }: {
                     mode: o.mode,
                     note: o.note ?? "",
                     recorded: o.recorded,
+                    selfPacedId: o.selfPacedId,
                   }))}
+                  packs={packs}
                 />
               </TabPanel>
             ),

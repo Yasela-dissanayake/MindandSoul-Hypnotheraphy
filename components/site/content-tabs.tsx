@@ -40,8 +40,6 @@ export function ContentTabs({ tabs }: { tabs: { label: string; panel: React.Reac
     return () => ro.disconnect();
   }, [open]);
 
-  const prev = open > 0 ? tabs[open - 1] : null;
-  const next = open < tabs.length - 1 ? tabs[open + 1] : null;
 
   return (
     <div className="space-y-4">
@@ -84,7 +82,12 @@ export function ContentTabs({ tabs }: { tabs: { label: string; panel: React.Reac
         </div>
       </div>
 
-      {tabs.map((t, i) => (
+      {tabs.map((t, i) => {
+        // Each panel's own neighbours (not the open tab's), so the panels that are hidden don't change when
+        // another tab opens.
+        const prev = i > 0 ? tabs[i - 1] : null;
+        const next = i < tabs.length - 1 ? tabs[i + 1] : null;
+        return (
         <div
           key={i}
           role="tabpanel"
@@ -135,7 +138,8 @@ export function ContentTabs({ tabs }: { tabs: { label: string; panel: React.Reac
             </div>
           )}
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

@@ -770,12 +770,13 @@ model LearningPackage {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  sections    LessonSection[]
-  lessons     Lesson[]
-  enrollments PackageEnrollment[]
-  purchases   PackagePurchase[]
-  promotions  Promotion[]
-  trainings   Course[] // Reiki Trainings that offer this as their self-paced study pack
+  sections       LessonSection[]
+  lessons        Lesson[]
+  enrollments    PackageEnrollment[]
+  purchases      PackagePurchase[]
+  promotions     Promotion[]
+  trainings      Course[] // Reiki Trainings that offer this as their self-paced study pack
+  sessionOptions SessionOption[] // session prices whose self-paced (recorded) version this is
 }
 
 model LessonSection {
@@ -943,20 +944,23 @@ model SessionService {
 
 /// A single session or a package of sessions for a service, e.g. "5 sessions · AUD 610".
 model SessionOption {
-  id        String       @id @default(cuid())
-  serviceId String
-  title     String // e.g. "Single session", "5-session package"
-  sessions  Int          @default(1)
-  price     Int // cents, AUD (everyone outside the UAE)
-  priceAed  Int? // fils, shown to visitors in the UAE; null = they see AUD
-  mode      BookingMode? // only for in-person or only for online; null = either
-  note      String? // e.g. "Recommended for IBS · completed within 6 weeks"
-  recorded  Boolean      @default(false) // also sold as a self-paced recorded journey (same price, no live times)
-  order     Int          @default(0)
-  createdAt DateTime     @default(now())
+  id          String       @id @default(cuid())
+  serviceId   String
+  title       String // e.g. "Single session", "5-session package"
+  sessions    Int          @default(1)
+  price       Int // cents, AUD (everyone outside the UAE)
+  priceAed    Int? // fils, shown to visitors in the UAE; null = they see AUD
+  mode        BookingMode? // only for in-person or only for online; null = either
+  note        String? // e.g. "Recommended for IBS · completed within 6 weeks"
+  recorded    Boolean      @default(false) // also sold as a self-paced recorded journey (same price, no live times)
+  // The Self-Paced Healing Journey with its recordings; null = "self-paced" buttons go to the Self-Paced Healing Journeys page.
+  selfPacedId String?
+  order       Int          @default(0)
+  createdAt   DateTime     @default(now())
 
-  service  SessionService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
-  bookings Booking[]
+  service   SessionService   @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  selfPaced LearningPackage? @relation(fields: [selfPacedId], references: [id], onDelete: SetNull)
+  bookings  Booking[]
 
   @@index([serviceId, order])
 }

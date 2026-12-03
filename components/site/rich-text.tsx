@@ -16,7 +16,8 @@ import { ContentTabs } from "@/components/site/content-tabs";
  *   [[book]]              the "Book your session" and "Send us an enquiry" buttons
  *
  * Two or more "### " headings in a row become tabs ("Session 1", "Session 2"... — the part before " — "
- * is the tab name), or open/close questions when every heading is a question.
+ * is the tab name), or open/close questions when every heading is a question. `tabAction` can add buttons
+ * at the bottom of a tab from its heading (e.g. "Book 3-session journey" under "3-Session Journey — …").
  *
  * A blank line starts a new paragraph. Anything else is plain text, so a slip never breaks the page.
  */
@@ -141,17 +142,20 @@ export function RichText({
   cta,
   className,
   fold = false,
+  tabAction,
 }: {
   text: string;
   cta?: React.ReactNode;
   className?: string;
   fold?: boolean;
+  /** Buttons for the bottom of a tab, chosen from its "### " heading (nothing = none). */
+  tabAction?: TabAction;
 }) {
   const blocks = parseRichText(text);
   if (!fold)
     return (
       <div className={cn("space-y-4 text-stone-700", className)}>
-        {renderBlocks(blocks, cta)}
+        {renderBlocks(blocks, cta, tabAction)}
       </div>
     );
   return (
@@ -160,7 +164,7 @@ export function RichText({
         if ("cta" in seg) return cta ? <div key={i}>{cta}</div> : null;
         const body = (
           <div className="space-y-4">
-            {renderBlocks(seg.blocks, cta)}
+            {renderBlocks(seg.blocks, cta, tabAction)}
           </div>
         );
         // The intro (no heading) always shows in full, and so does a section with tabs (they keep it short).
@@ -178,6 +182,7 @@ export function RichText({
 }
 
 type Sub = { heading: string; blocks: Block[] };
+export type TabAction = (heading: string) => React.ReactNode;
 type Group = { block: Block } | { subs: Sub[] };
 
 /** Finds runs of two or more "### " sub-sections (each heading with the blocks under it, up to the next heading). */
@@ -214,7 +219,7 @@ function splitHeading(h: string): { label: string; title: string | null } {
   return m ? { label: m[1], title: m[2] } : { label: h, title: null };
 }
 
-function renderBlocks(blocks: Block[], cta: React.ReactNode) {
+function renderBlocks(blocks: Block[], cta: React.ReactNode, tabAction?: TabAction) {
   return subsections(blocks).map((g, i) => {
     if ("block" in g) return renderBlock(g.block, i, cta);
     const inner = (s: Sub) => s.blocks.map((b, j) => renderBlock(b, j, cta));
@@ -246,6 +251,7 @@ function renderBlocks(blocks: Block[], cta: React.ReactNode) {
                   <Inline text={title ?? s.heading} />
                 </h3>
                 {inner(s)}
+                {tabAction?.(s.heading)}
               </>
             ),
           };

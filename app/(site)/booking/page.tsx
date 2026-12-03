@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
-import { privateClassesOpen, serviceListOmit, serviceWithOptions } from "@/lib/session-catalog";
+import { privateClassesOpen, selfPacedHref, serviceListOmit, serviceWithOptions } from "@/lib/session-catalog";
 import { classPrice, viewerCurrency } from "@/lib/currency";
 import { BookingFlow, type BookingService } from "@/components/booking/booking-flow";
 import { CurrencySwitch } from "@/components/site/currency-switch";
@@ -61,7 +61,7 @@ export default async function BookingPage({ searchParams }: { searchParams: Prom
       const free = Boolean(promo?.free && s.id === promotedId && freeOptionOf(s.options)?.id === o.id);
       // A discount promotion: every option of the promoted service costs less (the same sum the payment uses).
       const pay = s.id === promotedId ? discounted(p.amount, promoDiscount(promo)) : p.amount;
-      return { id: o.id, title: o.title, sessions: o.sessions, note: o.note, mode: o.mode, price: pay, was: pay < p.amount ? p.amount : undefined, currency: p.currency, free, recorded: o.recorded };
+      return { id: o.id, title: o.title, sessions: o.sessions, note: o.note, mode: o.mode, price: pay, was: pay < p.amount ? p.amount : undefined, currency: p.currency, free, recorded: o.recorded, selfPacedHref: o.recorded ? selfPacedHref(o) : undefined };
     }),
   }));
   const sessions = Number(sp.sessions);
