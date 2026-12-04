@@ -3,18 +3,18 @@
 import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { BrandLoader } from "@/components/ui/brand-loader";
 import { cn } from "@/lib/utils";
 
 type Currency = "aud" | "aed";
 
-const MIN_LOADING_MS = 3000;
+const MIN_LOADING_MS = 1000;
 
 /** "Prices in AUD | AED": remembers the visitor's choice for a year and reloads the prices. */
 export function CurrencySwitch({ current, className }: { current: Currency; className?: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  // The currency being switched to, while the loading screen shows (at least 3 seconds).
+  // The currency being switched to, while the loading screen shows (at least 1 second).
   const [switching, setSwitching] = useState<Currency | null>(null);
   const [minTimeDone, setMinTimeDone] = useState(true);
 
@@ -27,7 +27,7 @@ export function CurrencySwitch({ current, className }: { current: Currency; clas
     start(() => router.refresh());
   };
 
-  // Hide the loading screen once the new prices are in and 3 seconds have passed.
+  // Hide the loading screen once the new prices are in and 1 second has passed.
   useEffect(() => {
     if (switching && minTimeDone && !pending) setSwitching(null);
   }, [switching, minTimeDone, pending]);
@@ -60,14 +60,9 @@ export function CurrencySwitch({ current, className }: { current: Currency; clas
       {/* Drawn straight on <body>: inside the sticky price box it would sit under later parts of the page. */}
       {switching &&
         createPortal(
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-white/70 backdrop-blur-sm"
-        >
-          <div className="flex flex-col items-center gap-3 rounded-2xl bg-white px-8 py-6 shadow-xl ring-1 ring-stone-200">
-            <Loader2 className="h-8 w-8 animate-spin text-sage-600" />
-            <p className="text-sm font-medium text-stone-700">Showing prices in {switching.toUpperCase()}…</p>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-brand-cream/70 backdrop-blur-sm animate-in fade-in-0 duration-300">
+          <div className="rounded-3xl bg-white/90 px-10 py-8 shadow-xl shadow-sage-900/10 ring-1 ring-gold-100 animate-in zoom-in-95 fade-in-0 duration-300">
+            <BrandLoader label={`Showing prices in ${switching.toUpperCase()}`} />
           </div>
         </div>,
           document.body,
