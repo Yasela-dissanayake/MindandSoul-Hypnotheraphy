@@ -193,7 +193,7 @@ export default async function ClassPage({ params }: { params: Promise<{ slug: st
               <div className="flex gap-3 rounded-xl bg-sage-50 p-4 text-sm text-stone-700 ring-1 ring-sage-200">
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-sage-700" />
                 <p>
-                  <span className="font-medium text-stone-800">Before you join:</span> this class is for students who have completed {c.prerequisite}{" "}
+                  <span className="font-medium text-stone-800">Before you join:</span> this course is for students who have completed {c.prerequisite}{" "}
                   (with Rangika or another Reiki teacher).
                 </p>
               </div>
@@ -231,7 +231,6 @@ export default async function ClassPage({ params }: { params: Promise<{ slug: st
                     );
                   })}
                 </ul>
-                <p className="text-sm text-stone-500">You&apos;ll be enrolled in each class above, with its own notes, material and certificate.</p>
               </section>
             )}
 

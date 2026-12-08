@@ -28,6 +28,7 @@ const QUALIFICATIONS = [
   "Master's Study of Advanced Application of Clinical Hypnotherapy and Integrative Psychotherapy",
   "Reiki Master – Usui Reiki / Kundalini Reiki",
   "Diploma in Animal Reiki & Communication",
+  "Diploma in Meditation Teaching",
   "Therapeutic Arts Practitioner Certification",
   "Life Coach Certification",
   "EFT Practitioner Certification",

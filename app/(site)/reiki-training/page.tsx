@@ -60,7 +60,7 @@ export default async function ReikiTrainingPage() {
     <div className="min-h-screen bg-stone-50">
       {/* Hero: Rangika giving a Reiki treatment, darkened so the text stays readable */}
       <section className="relative isolate overflow-hidden">
-        <CoverImage src="/reiki1.jpeg" fill priority sizes="100vw" className="-z-10 object-cover object-[center_35%]" />
+        <CoverImage src="/reiki-training-hero.jpg" fill priority sizes="100vw" className="-z-10 object-cover object-[center_35%]" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-b from-stone-900/75 via-stone-900/60 to-stone-900/75" />
         <div className="container mx-auto max-w-4xl space-y-6 px-4 py-20 text-center text-white lg:py-28">
           <span className="inline-flex items-center gap-2 rounded-full bg-white/15 py-1 pl-1 pr-4 text-xs font-semibold uppercase tracking-widest text-white ring-1 ring-white/30 backdrop-blur-sm">
@@ -135,7 +135,7 @@ export default async function ReikiTrainingPage() {
               </p>
               <ul className="space-y-1 text-sm text-stone-700">
                 <li>✓ Accredited certification by IPHMA</li>
-                <li>✓ You are automatically entitled to become an IPHMA member</li>
+                <li>✓ Upon successful completion of your training, you may apply for IPHMA membership. Separate membership fees apply.</li>
               </ul>
             </div>
           </div>

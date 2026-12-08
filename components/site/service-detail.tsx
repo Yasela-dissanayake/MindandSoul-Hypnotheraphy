@@ -53,10 +53,10 @@ export function ServiceDetail({ s, currency, promo }: { s: ServiceWithOptions; c
   const bookLabel = (o: Option) => (o.id === freeId ? "Book your free session" : `Book ${o.sessions > 1 ? o.title.toLowerCase() : "this session"}`);
 
   /**
-   * Buttons at the bottom of a tab in the page text, so people can book the option they've just read about:
-   * "3-Session Journey — …" books the 3-session price; "Live Online Journey — 3 or 5-Session …" offers both;
-   * "Self-Paced Journey — …" opens the recorded version (its linked Self-Paced Healing Journey, or that page).
-   * Tabs that aren't about one of the prices (steps, sessions of a journey, reasons…) get nothing.
+   * Buttons at the bottom of a format tab in the page text, so people can book the way they've just read about:
+   * "Live Online Journey — 3 or 5-Session …" books those prices; "Self-Paced Journey — …" opens the recorded
+   * version (its linked Self-Paced Healing Journey, or that page). Journey-length tabs ("3-Session Journey"),
+   * steps, sessions of a journey and reasons get nothing.
    */
   const tabAction = (heading: string) => {
     if (s.enquiryOnly || s.options.length === 0) return null;
@@ -88,11 +88,14 @@ export function ServiceDetail({ s, currency, promo }: { s: ServiceWithOptions; c
       );
     }
 
-    // A live journey: the prices it names, or every price for "Live Online Journey — …" without a number.
-    const live = counts.length ? named(s.options) : /\blive\b|\bonline\b/i.test(heading) ? s.options : [];
+    // Only the format tab "Live Online Journey — …" gets booking buttons (the prices it names, or all of them).
+    // Journey-length tabs ("3-Session Journey — …") don't: Rangika wants people to read on before booking,
+    // and the "Choose your support" box always has the buttons.
+    if (!/\blive\b|\bonline\b/i.test(heading)) return null;
+    const live = named(s.options);
     if (live.length === 0) return null;
     return (
-      <TabButtons hint={live.some((o) => o.sessions > 1) ? "Book your first live session now, and the others from your private space whenever it suits you." : undefined}>
+      <TabButtons hint={live.some((o) => o.sessions > 1) ? "Begin your journey by booking your first live session online. Together, we'll arrange your remaining sessions around your availability, personal needs and progress." : undefined}>
         {live.map((o) => {
           const p = priceOf(o);
           return (
@@ -200,7 +203,7 @@ export function ServiceDetail({ s, currency, promo }: { s: ServiceWithOptions; c
               </Button>
               {!s.enquiryOnly && s.options.length > 0 && (
                 <p className="text-xs leading-relaxed text-stone-500">
-                  {s.options.some((o) => o.sessions > 1) && "Journeys: you book your first live session at checkout and the rest from your private space, whenever it suits you. "}
+                  {s.options.some((o) => o.sessions > 1) && "Begin your journey by booking your first live session online. Together, we'll arrange your remaining sessions around your availability, personal needs and progress. "}
                   Not sure what&apos;s right for you? Ask for a free 15-minute consultation.
                 </p>
               )}

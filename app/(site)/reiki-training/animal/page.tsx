@@ -99,7 +99,7 @@ export default async function AnimalReikiTrainingPage() {
             </p>
             <ul className="space-y-1 text-sm text-stone-700">
               <li>✓ Accredited certification by IPHMA</li>
-              <li>✓ You are automatically entitled to become an IPHMA member</li>
+              <li>✓ Upon successful completion of your training, you may apply for IPHMA membership. Separate membership fees apply.</li>
             </ul>
           </div>
         </div>
