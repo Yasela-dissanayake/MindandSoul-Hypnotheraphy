@@ -5,7 +5,6 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import {
   Phone,
   Mail,
@@ -456,90 +455,6 @@ export function HomePage({ promotion, supportOptions }: { promotion: HomePromoti
           </div>
         </div>
       </section>
-
-      {/* Footer */}
-      <footer className="bg-brand-green py-14 text-brand-cream">
-        <div className="container mx-auto px-4">
-          <div className="grid md:grid-cols-3 gap-8">
-            <div className="space-y-4">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand/logo-horizontal.svg" alt="Mind & Soul Works · Heal Within. Grow Beyond." width={260} height={68} className="h-auto w-[240px] sm:w-[260px]" />
-              <p className="text-brand-cream/70 text-sm leading-relaxed">
-                Heal within. Grow beyond. A nurturing space for the mind, body
-                and soul: clinical hypnotherapy, Reiki energy healing, Animal
-                Reiki &amp; communication and Reiki training.
-              </p>
-            </div>
-
-            <div className="space-y-4">
-              <h4 className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold">Quick Links</h4>
-              <div className="space-y-2 text-sm">
-                <Link
-                  href="/about"
-                  className="block text-brand-cream/70 hover:text-brand-gold transition-colors"
-                >
-                  About Rangika
-                </Link>
-                {[
-                  ["/hypnotherapy", "Clinical Hypnotherapy"],
-                  ["/reiki-healing", "Reiki Energy Healing"],
-                  ["/reiki-training", "Reiki Training"],
-                  ["/self-paced-healing-journeys", "Self-Paced Healing Journeys"],
-                ].map(([href, label]) => (
-                  <Link
-                    key={href}
-                    href={href}
-                    className="block text-brand-cream/70 hover:text-brand-gold transition-colors"
-                  >
-                    {label}
-                  </Link>
-                ))}
-                <Link
-                  href="/testimonials"
-                  className="block text-brand-cream/70 hover:text-brand-gold transition-colors"
-                >
-                  Testimonials
-                </Link>
-                <Link
-                  href="/contact"
-                  className="block text-brand-cream/70 hover:text-brand-gold transition-colors"
-                >
-                  Contact
-                </Link>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <h4 className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold">Contact Info</h4>
-              <div className="space-y-2 text-sm text-brand-cream/70">
-                <div>+61 429 940 130</div>
-                <div>mindandsoulworksau@gmail.com</div>
-                <div>Perth, Western Australia &amp; online worldwide</div>
-              </div>
-            </div>
-          </div>
-
-          <Separator className="my-8 bg-brand-gold/20" />
-
-          <div className="flex flex-col md:flex-row justify-between items-center text-sm text-brand-cream/55">
-            <div>© {new Date().getFullYear()} Mind & Soul Works. All rights reserved.</div>
-            <div className="flex gap-6 mt-4 md:mt-0">
-              <Link
-                href="/privacy"
-                className="hover:text-brand-gold transition-colors"
-              >
-                Privacy Policy
-              </Link>
-              <Link
-                href="/terms"
-                className="hover:text-brand-gold transition-colors"
-              >
-                Terms of Service
-              </Link>
-            </div>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

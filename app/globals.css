@@ -305,3 +305,29 @@ body {
     animation-duration: 3s;
   }
 }
+
+/* Facebook-style skeleton shimmer in the Mind & Soul Works warm cream & soft sage palette */
+@keyframes msw-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.msw-shimmer {
+  background-color: #efebe0;
+  background-image: linear-gradient(
+    105deg,
+    #efebe0 0%,
+    #e8ece0 35%,
+    #fcfaf4 50%,
+    #e8ece0 65%,
+    #efebe0 100%
+  );
+  background-size: 220% 100%;
+  animation: msw-shimmer 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .msw-shimmer {
+    animation: none;
+    background-image: none;
+    background-color: #e9ecdf;
+  }
+}

@@ -12,6 +12,7 @@ import { PromoNote } from "@/components/site/promo-note";
 import { CurrencySwitch } from "@/components/site/currency-switch";
 import { classPrice, formatPrice, viewerCurrency } from "@/lib/currency";
 import { CARD_SIZES, CoverImage } from "@/components/site/cover-image";
+import { SelfPacedSafetyNote } from "@/components/site/care-note";
 
 export const dynamic = "force-dynamic";
 
@@ -101,6 +102,8 @@ export default async function LearnPackagePage({ params }: { params: Promise<{ s
                 ))}
               </div>
             </section>
+
+            <SelfPacedSafetyNote />
           </div>
 
           <aside className="lg:sticky lg:top-24 lg:self-start">

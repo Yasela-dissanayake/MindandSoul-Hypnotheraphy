@@ -236,8 +236,8 @@ function BuyForm({
           <span>I have completed {prerequisite} (with Rangika or another Reiki teacher).</span>
         </label>
       )}
-      <label className="flex items-start gap-2 text-sm text-stone-600">
-        <input suppressHydrationWarning type="checkbox" className="mt-1" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+      <label className="flex items-start gap-2 text-xs leading-relaxed text-stone-600 sm:text-sm">
+        <input suppressHydrationWarning type="checkbox" className="mt-1 shrink-0" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
         <span>
           I agree to the{" "}
           <a href="/terms" target="_blank" rel="noreferrer" className="text-sage-700 underline">
@@ -247,7 +247,9 @@ function BuyForm({
           <a href="/privacy" target="_blank" rel="noreferrer" className="text-sage-700 underline">
             Privacy Policy
           </a>
-          .
+          {kind === "package"
+            ? ", and understand this self-paced program is a complementary wellbeing practice (not medical or psychological treatment) and that recorded hypnotherapy should never be listened to while driving or operating machinery."
+            : ", and understand Reiki training and practices are complementary to medical care."}
         </span>
       </label>
       <Button
