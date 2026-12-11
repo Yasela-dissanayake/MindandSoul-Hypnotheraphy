@@ -1,0 +1,16 @@
+allowBuilds:
+  '@prisma/client': true
+  '@prisma/engines': true
+  prisma: true
+# Same list for older pnpm versions (e.g. on the hosting server), which use this name.
+onlyBuiltDependencies:
+  - '@prisma/client'
+  - '@prisma/engines'
+  - prisma
+# Security fixes for packages other libraries depend on (newer pnpm reads overrides here; the same list
+# is in package.json "pnpm.overrides" for older versions).
+overrides:
+  next: 15.5.29
+  nodemailer: ^10.6.1
+  sharp: ^0.35.5
+  qs: ^6.17.1

@@ -4,6 +4,13 @@
 
 body {
   font-family: Arial, Helvetica, sans-serif;
+  color: #292524;
+  background: #ffffff;
+}
+
+::selection {
+  background: #ecdcaa; /* soft gold */
+  color: #0e2a16;
 }
 
 @layer utilities {
@@ -20,8 +27,8 @@ body {
     --card-foreground: 0 0% 3.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
+    --primary: 137 50% 11%; /* brand Deep Green #0E2A16 */
+    --primary-foreground: 45 54% 93%; /* brand Cream */
     --secondary: 0 0% 96.1%;
     --secondary-foreground: 0 0% 9%;
     --muted: 0 0% 96.1%;
@@ -30,9 +37,9 @@ body {
     --accent-foreground: 0 0% 9%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 0 0% 3.9%;
+    --border: 44 22% 87%;
+    --input: 44 22% 85%;
+    --ring: 133 33% 37%;
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
     --chart-3: 197 37% 24%;
@@ -91,13 +98,23 @@ body {
   body {
     @apply bg-background text-foreground;
   }
+  /* Buttons that jump to a section on the same page (#areas, #packages, #levels...) glide there.
+     data-scroll-behavior on <html> lets Next.js switch this off while it changes pages. */
+  html {
+    scroll-behavior: smooth;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
 }
 
 /* Calendar improvements */
 .rdp {
   --rdp-cell-size: 40px;
-  --rdp-accent-color: #5c735c;
-  --rdp-background-color: #f6f7f6;
+  --rdp-accent-color: #1f4529;
+  --rdp-background-color: #f5f6ef;
 }
 
 .rdp-months {
@@ -191,4 +208,126 @@ body {
   font-weight: 600;
   font-size: 1rem;
   color: #292524;
+}
+
+/* ---------------------------------------------------------------------------
+   Website animations (gentle, and switched off for people who prefer less motion)
+   - .page-enter     each page fades in with a slight rise when you open it (app/(site)/template.tsx)
+   - .intro-up/zoom  the home page hero, in order (--d = delay)
+   - .reveal         sections and cards fade up as they scroll into view (components/site/scroll-reveal.tsx)
+   Animations only run "backwards" (before they start) so nothing keeps a transform afterwards:
+   sticky boxes and pop-ups inside keep working normally.
+   --------------------------------------------------------------------------- */
+@keyframes msw-page-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes msw-fade-up {
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes msw-zoom-in {
+  from { opacity: 0; transform: scale(1.04); }
+  to { opacity: 1; transform: none; }
+}
+.page-enter {
+  animation: msw-page-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.intro-up {
+  animation: msw-fade-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) backwards;
+}
+.intro-zoom {
+  animation: msw-zoom-in 1.2s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) backwards;
+}
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+}
+.reveal.reveal-in {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .intro-up,
+  .intro-zoom {
+    animation: none;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* The Mind & Soul Works loader (components/ui/brand-loader.tsx) */
+@keyframes msw-breathe {
+  0%, 100% { transform: scale(0.92); }
+  50% { transform: scale(1.04); }
+}
+@keyframes msw-ripple {
+  0% { transform: scale(0.7); opacity: 0.7; }
+  100% { transform: scale(1.55); opacity: 0; }
+}
+@keyframes msw-turn {
+  to { transform: rotate(360deg); }
+}
+@keyframes msw-dot {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
+  40% { transform: translateY(-4px); opacity: 1; }
+}
+.msw-loader-breathe {
+  animation: msw-breathe 2.4s ease-in-out infinite;
+}
+.msw-loader-ripple {
+  animation: msw-ripple 2.4s ease-out infinite;
+}
+.msw-loader-arc {
+  /* a gold arc that fades along its length, cut into a thin ring */
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(217, 180, 90, 0) 40deg, #d9b45a 300deg, #b8913a 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  animation: msw-turn 1.3s linear infinite;
+}
+.msw-loader-dot {
+  animation: msw-dot 1.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .msw-loader-breathe,
+  .msw-loader-ripple,
+  .msw-loader-dot {
+    animation: none;
+  }
+  .msw-loader-arc {
+    animation-duration: 3s;
+  }
+}
+
+/* Facebook-style skeleton shimmer in the Mind & Soul Works warm cream & soft sage palette */
+@keyframes msw-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.msw-shimmer {
+  background-color: #efebe0;
+  background-image: linear-gradient(
+    105deg,
+    #efebe0 0%,
+    #e8ece0 35%,
+    #fcfaf4 50%,
+    #e8ece0 65%,
+    #efebe0 100%
+  );
+  background-size: 220% 100%;
+  animation: msw-shimmer 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .msw-shimmer {
+    animation: none;
+    background-image: none;
+    background-color: #e9ecdf;
+  }
 }

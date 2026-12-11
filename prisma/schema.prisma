@@ -1,0 +1,995 @@
+// Heal With Rangika: client portal and admin dashboard
+// Spec: docs/PORTAL_AND_ADMIN_SPEC.md
+//
+// Two areas:
+//  - SESSIONS: one-to-one clients (Reiki healing, Animal Reiki, Clinical Hypnotherapy) on Zoom.
+//    Each client has their own session plan(s) with weekly work, trackers and uploads.
+//  - COURSES: students (Reiki Level 1/2/3, Animal Reiki & Communication). Course content is
+//    shared: uploaded once, seen by every enrolled student. Certificates per student.
+// One login can be both a session client and a course student.
+
+generator client {
+  provider        = "prisma-client-js"
+  // Load related rows (e.g. a plan with its tasks) in one database trip instead of one per level.
+  previewFeatures = ["relationJoins"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // pooled connection (used by the app)
+  directUrl = env("DIRECT_URL") // direct connection (used for migrations)
+}
+
+enum Role {
+  ADMIN
+  CLIENT
+}
+
+/// One-to-one session services
+enum Service {
+  REIKI_HEALING
+  ANIMAL_REIKI
+  HYPNOTHERAPY
+}
+
+/// Reiki Training: the Usui Reiki levels, or Animal Reiki & Communication training.
+enum TrainingTrack {
+  REIKI
+  ANIMAL
+}
+
+enum UserStatus {
+  INVITED // account created, has not signed in yet
+  ACTIVE
+  FINISHED // can no longer sign in, history kept
+}
+
+enum ResourceKind {
+  AUDIO
+  PDF
+  DOCUMENT // Word document
+  IMAGE
+  VIDEO // YouTube link (shown as a player)
+  VIDEO_FILE // uploaded video file (played in the app)
+  LINK // any other web link
+}
+
+enum Recurrence {
+  ONCE
+  DAILY
+}
+
+enum VoiceMode {
+  COMPUTER
+  RECORDED
+  BOTH
+}
+
+enum NotifyMode {
+  IMMEDIATE
+  DAILY_DIGEST
+}
+
+// ---------------------------------------------------------------------------
+// People and sign-in (Auth.js models + our fields)
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String     @id @default(cuid())
+  name          String?
+  email         String     @unique
+  emailVerified DateTime?
+  image         String?
+  role          Role       @default(CLIENT)
+  status        UserStatus @default(INVITED)
+  timezone      String     @default("Australia/Brisbane")
+  reminderHour  Int        @default(20) // 0-23 in the user's own time zone
+  remindersOn   Boolean    @default(true)
+  voiceOn       Boolean    @default(true)
+  consentAt     DateTime?
+  invitedAt     DateTime?
+
+  // Sign-in with username/email + password (created by the admin)
+  username          String?   @unique
+  passwordHash      String? // one-way hash, used to check the password
+  passwordView      String? // encrypted copy the admin can view, cleared when the client sets their own
+  passwordChangedAt DateTime?
+  sessionVersion    Int       @default(0) // bump to sign the person out everywhere
+  failedLogins      Int       @default(0)
+  lockedUntil       DateTime?
+  lastActiveAt      DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  accounts            Account[]
+  sessions            Session[]
+  plans               Plan[]
+  enrollments         Enrollment[]
+  learningEnrollments PackageEnrollment[]
+  bookings            Booking[]
+  completions         TaskCompletion[]
+  trackerEntries      TrackerEntry[]
+  submissions         Submission[]
+  questions           Question[]
+  journal             JournalEntry[]
+  notes               PrivateNote[]
+  personalFiles       Resource[]
+  reminderLogs        ReminderLog[]
+  classMessageReads   ClassMessageRead[]
+  notifications       Notification[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ---------------------------------------------------------------------------
+// Library: every file or link Rangika shares
+// ---------------------------------------------------------------------------
+
+model Resource {
+  id                String       @id @default(cuid())
+  title             String
+  description       String?
+  kind              ResourceKind
+  storageKey        String? // uploaded files (R2 object key)
+  url               String? // VIDEO and LINK
+  contentType       String?
+  sizeBytes         Int?
+  tag               String? // free label to find it again, e.g. "Reiki Level 1" or "Weight loss"
+  personalForUserId String? // set = made for one client only
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  personalFor User?        @relation(fields: [personalForUserId], references: [id], onDelete: Cascade)
+  planItems   PlanItem[]
+  courseItems CourseItem[]
+  lessons     Lesson[]
+  tasks       Task[]
+}
+
+// ---------------------------------------------------------------------------
+// SESSIONS: a client's session plan (userId set) or a ready-made package (userId null)
+// ---------------------------------------------------------------------------
+
+model Plan {
+  id             String    @id @default(cuid())
+  userId         String? // null = ready-made package (template)
+  templateId     String? // which template it was copied from
+  title          String
+  description    String?
+  service        Service
+  totalSessions  Int? // e.g. 6
+  currentSession Int? // e.g. 3
+  startDate      String? // YYYY-MM-DD, day 1 of week 1 (client plans only)
+  clientNote     String? // note from Rangika shown to the client
+  meetingLink    String? // Zoom link for their sessions
+  completedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user        User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  modules     PlanModule[]
+  items       PlanItem[]
+  tasks       Task[]
+  prompts     Prompt[]
+  trackers    Tracker[]
+  submissions Submission[]
+  questions   Question[]
+
+  // Bought on the website: the service it's for (used to book the remaining sessions of a package).
+  sessionServiceId String?
+  sessionService   SessionService? @relation(fields: [sessionServiceId], references: [id], onDelete: SetNull)
+  selfPaced        Boolean         @default(false) // a recorded journey: Rangika adds the recordings, no live sessions to book
+  bookings         Booking[]
+
+  @@index([userId])
+}
+
+/// A section of a session plan, usually a week ("Week 1").
+model PlanModule {
+  id          String    @id @default(cuid())
+  planId      String
+  title       String
+  description String?
+  order       Int       @default(0)
+  completedAt DateTime?
+
+  plan  Plan       @relation(fields: [planId], references: [id], onDelete: Cascade)
+  items PlanItem[]
+  tasks Task[]
+}
+
+model PlanItem {
+  id         String  @id @default(cuid())
+  planId     String
+  moduleId   String?
+  resourceId String
+  note       String?
+  order      Int     @default(0)
+
+  plan     Plan        @relation(fields: [planId], references: [id], onDelete: Cascade)
+  module   PlanModule? @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  resource Resource    @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, resourceId])
+}
+
+model Task {
+  id           String     @id @default(cuid())
+  planId       String
+  moduleId     String?
+  title        String
+  instructions String?
+  resourceId   String? // linked recording, worksheet or video
+  recurrence   Recurrence @default(DAILY)
+  startDay     Int        @default(1) // day number of the plan, 1 = start date (week N = days 7N-6..7N)
+  endDay       Int? // last day (daily tasks); null = no end
+  paused       Boolean    @default(false)
+  order        Int        @default(0)
+  createdAt    DateTime   @default(now())
+
+  plan        Plan             @relation(fields: [planId], references: [id], onDelete: Cascade)
+  module      PlanModule?      @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  resource    Resource?        @relation(fields: [resourceId], references: [id], onDelete: SetNull)
+  completions TaskCompletion[]
+}
+
+model TaskCompletion {
+  id         String    @id @default(cuid())
+  taskId     String
+  userId     String
+  forDate    String // YYYY-MM-DD in the client's time zone
+  doneAt     DateTime  @default(now())
+  notifiedAt DateTime? // when Rangika was emailed about it
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, forDate])
+  @@index([userId, forDate])
+}
+
+model Prompt {
+  id     String @id @default(cuid())
+  planId String
+  day    Int // shown from this day of the plan until the next prompt
+  text   String
+
+  plan Plan @relation(fields: [planId], references: [id], onDelete: Cascade)
+}
+
+/// A daily progress form, e.g. "Weight & measurements" or "Urge intensity".
+model Tracker {
+  id          String   @id @default(cuid())
+  planId      String
+  title       String
+  description String?
+  /// [{ id, label, type: "number" | "scale" | "yesno" | "text", unit?, required? }]
+  fields      Json
+  active      Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  plan    Plan           @relation(fields: [planId], references: [id], onDelete: Cascade)
+  entries TrackerEntry[]
+}
+
+model TrackerEntry {
+  id        String   @id @default(cuid())
+  trackerId String
+  userId    String
+  forDate   String // YYYY-MM-DD in the client's time zone
+  values    Json // { fieldId: value }
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tracker Tracker @relation(fields: [trackerId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([trackerId, forDate])
+  @@index([userId, forDate])
+}
+
+/// Work a client uploads for Rangika: a completed worksheet, a recording, a photo.
+model Submission {
+  id           String    @id @default(cuid())
+  userId       String
+  planId       String?
+  title        String
+  note         String?
+  storageKey   String
+  contentType  String
+  sizeBytes    Int
+  originalName String
+  seenAt       DateTime? // when Rangika opened it
+  createdAt    DateTime  @default(now())
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan Plan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+}
+
+/// A typed question from a client about their work ("Do I fill this in every day?").
+/// Rangika is told straight away and answers it in the dashboard.
+model Question {
+  id           String    @id @default(cuid())
+  userId       String
+  planId       String?
+  topic        String? // what it's about, e.g. "Daily check-in" (copied so it survives edits)
+  topicHref    String? // portal link to that thing, e.g. /portal/trackers/abc
+  body         String
+  answer       String?
+  answeredAt   DateTime?
+  answerSeenAt DateTime? // when the client saw the answer
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan Plan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([answeredAt])
+}
+
+// ---------------------------------------------------------------------------
+// COURSES: shared content, students enroll
+// ---------------------------------------------------------------------------
+
+model Course {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  order       Int      @default(0)
+  archived    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Selling the class on the website (/classes/<slug>)
+  slug         String?       @unique
+  summary      String? // one line shown on the course list
+  details      String? // "about this course" on the website; falls back to description
+  format       String? // e.g. "In person in Perth · 2 days"
+  schedule     String? // e.g. "Sat 14 & Sun 15 December, 9am-4pm"
+  price        Int           @default(0) // cents, AUD (everyone outside the UAE)
+  priceAed     Int? // fils (AED cents), shown to visitors in the UAE; null = they see the AUD price
+  currency     String        @default("aud")
+  seats        Int? // places left; null = no limit
+  published    Boolean       @default(false) // false = not on the website
+  imageKey     String? // cover photo (R2 object key)
+  prerequisite String? // e.g. "Reiki Level 1": shown on the website; buyers confirm they have completed it
+  track        TrainingTrack @default(REIKI) // Reiki Training menu: "Reiki" or "Animal Reiki"
+  highlights   String? // "What you'll explore" on the website, one point per line
+
+  modules     CourseModule[]
+  items       CourseItem[]
+  enrollments Enrollment[]
+  purchases   CoursePurchase[]
+
+  // A bundle (e.g. "Reiki Level 1 & 2") includes other classes: buying it enrolls the student in each of them,
+  // so the content is added once, in the individual classes.
+  includes   Course[]      @relation("ClassBundle")
+  includedIn Course[]      @relation("ClassBundle")
+  promotions Promotion[]
+  dates      ClassDate[] // the class days, in Perth time (each belongs to an intake)
+  intakes    ClassIntake[] // the scheduled runs of this class that students choose from
+
+  // Private 1-to-1 classes: booked on the session calendar like a session package (one booking per class day).
+  privateClasses Boolean          @default(false) // offered on the website
+  privateService SessionService? // the hidden booking service behind it (price, days, hours)
+  // A self-paced study pack for this training (a Self-Paced Healing Journey), offered as the third way to learn.
+  studyPackId    String?
+  studyPack      LearningPackage? @relation(fields: [studyPackId], references: [id], onDelete: SetNull)
+}
+
+// One day of a live Reiki Training class. Rangika enters Perth dates and times; startsAt/endsAt are the
+// real moments, so every visitor sees the time in their own time zone (daylight saving handled).
+/// One scheduled run of a class (e.g. "Level 1, Sat 13 & Sun 14 Feb"): students pick an intake when they enroll,
+/// and its days block Rangika's session calendar.
+// A message Rangika sent to everyone in a group class (e.g. a cancelled or moved class day).
+// Emailed to each student and kept in their portal.
+model ClassMessage {
+  id        String   @id @default(cuid())
+  intakeId  String
+  subject   String
+  body      String
+  sentTo    Int      @default(0) // how many students it was emailed to
+  createdAt DateTime @default(now())
+
+  intake ClassIntake        @relation(fields: [intakeId], references: [id], onDelete: Cascade)
+  reads  ClassMessageRead[]
+
+  @@index([intakeId, createdAt])
+}
+
+/// A student marked a group message as read (it then leaves their Today page and loses its "New" badge).
+model ClassMessageRead {
+  messageId String
+  userId    String
+  readAt    DateTime @default(now())
+
+  message ClassMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+  @@index([userId])
+}
+
+model ClassIntake {
+  id        String   @id @default(cuid())
+  courseId  String
+  seats     Int? // places in this intake; null = no limit
+  note      String? // optional, e.g. "Weekend intake"
+  zoomUrl   String? // the online class link, shown to the group's students in their portal
+  createdAt DateTime @default(now())
+
+  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  dates       ClassDate[]
+  purchases   CoursePurchase[]
+  enrollments Enrollment[]
+  messages    ClassMessage[]
+
+  @@index([courseId])
+}
+
+model ClassDate {
+  id       String   @id @default(cuid())
+  courseId String
+  intakeId String? // the intake these days belong to
+  date     String // Perth date, "YYYY-MM-DD"
+  start    String // Perth time, "HH:MM"
+  end      String // Perth time, "HH:MM"
+  startsAt DateTime
+  endsAt   DateTime
+
+  course Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  intake ClassIntake? @relation(fields: [intakeId], references: [id], onDelete: Cascade)
+
+  @@index([courseId, startsAt])
+  @@index([intakeId])
+  @@index([startsAt])
+}
+
+model CourseModule {
+  id          String  @id @default(cuid())
+  courseId    String
+  title       String
+  description String?
+  order       Int     @default(0)
+
+  course   Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  items    CourseItem[]
+  progress ModuleProgress[]
+}
+
+model CourseItem {
+  id         String   @id @default(cuid())
+  courseId   String
+  moduleId   String?
+  resourceId String
+  note       String?
+  extra      Boolean  @default(false) // "Extras": bonus videos, meditations etc.
+  order      Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  course   Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  module   CourseModule? @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  resource Resource      @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, resourceId])
+}
+
+model Enrollment {
+  id              String    @id @default(cuid())
+  userId          String
+  courseId        String
+  startedAt       DateTime  @default(now())
+  completedAt     DateTime?
+  certificateKey  String? // scanned, signed certificate (R2 object key)
+  certificateName String?
+  certificateType String?
+  certificateAt   DateTime?
+  intakeId        String? // the class dates they attend (a bundle's intake for each class in it)
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course   Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  intake   ClassIntake?     @relation(fields: [intakeId], references: [id], onDelete: SetNull)
+  progress ModuleProgress[]
+
+  @@unique([userId, courseId])
+}
+
+model ModuleProgress {
+  id           String   @id @default(cuid())
+  enrollmentId String
+  moduleId     String
+  completedAt  DateTime @default(now())
+
+  enrollment Enrollment   @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  module     CourseModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([enrollmentId, moduleId])
+}
+
+// ---------------------------------------------------------------------------
+// Journal and notes
+// ---------------------------------------------------------------------------
+
+model JournalEntry {
+  id                String    @id @default(cuid())
+  userId            String
+  prompt            String?
+  body              String? // typed text
+  audioKey          String? // voice message (R2 object key)
+  audioType         String?
+  audioSeconds      Int?
+  audioBytes        Int?
+  readAt            DateTime? // when Rangika read it
+  // Rangika's reply to this entry (typed, a voice message, or both). The client sees it under the entry.
+  replyText         String?
+  replyAudioKey     String? // R2 object key
+  replyAudioType    String?
+  replyAudioSeconds Int?
+  repliedAt         DateTime?
+  replySeenAt       DateTime? // when the client saw the reply (clears the "new reply" dot)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model PrivateNote {
+  id        String   @id @default(cuid())
+  userId    String // the client the note is about
+  body      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ---------------------------------------------------------------------------
+// Encouragement, settings, email bookkeeping
+// ---------------------------------------------------------------------------
+
+model VoiceClip {
+  id         String   @id @default(cuid())
+  label      String
+  storageKey String
+  sizeBytes  Int?
+  createdAt  DateTime @default(now())
+}
+
+model EncouragementMessage {
+  id   String @id @default(cuid())
+  text String
+}
+
+model Settings {
+  id                  Int        @id @default(1)
+  voiceMode           VoiceMode  @default(BOTH)
+  notifyMode          NotifyMode @default(IMMEDIATE)
+  activityEmails      Boolean    @default(true) // email Rangika when a client sends a journal entry, tracker answers or an upload
+  defaultReminderHour Int        @default(20)
+  adminTimezone       String     @default("Australia/Brisbane")
+  welcomeNote         String?
+  inviteEmailText     String?
+  reminderEmailText   String?
+  lastDigestDate      String?
+
+  // Online booking (all times are Perth time)
+  bookingInPersonMinutes Int @default(90) // length of an in-person session
+  bookingInPersonBreak   Int @default(30) // break after an in-person session
+  bookingDistanceMinutes Int @default(60)
+  bookingDistanceBreak   Int @default(60)
+  bookingNoticeHours     Int @default(12) // the earliest someone can book, counted from now
+  bookingDaysAhead       Int @default(90) // how far ahead people can book
+}
+
+// ---------- Online booking calendar ----------
+
+enum BookingMode {
+  IN_PERSON
+  DISTANCE
+}
+
+enum BookingStatus {
+  HELD // card payment in progress; keeps the time for a few minutes
+  CONFIRMED
+  CANCELLED
+}
+
+enum CalendarChangeKind {
+  BLOCK // not available (whole day, or from-to)
+  EXTRA // extra hours on top of the weekly hours
+}
+
+/// Rangika's usual week. Several rows per day are allowed (e.g. a morning and an evening).
+model WorkingHours {
+  id      String      @id @default(cuid())
+  mode    BookingMode
+  weekday Int // 0 = Sunday … 6 = Saturday
+  start   String // "HH:MM" Perth time
+  end     String
+
+  @@index([mode, weekday])
+}
+
+/// One-off changes: blocked days/times and extra hours.
+model CalendarChange {
+  id        String             @id @default(cuid())
+  kind      CalendarChangeKind
+  fromDate  String // YYYY-MM-DD (Perth)
+  toDate    String // same as fromDate for a single day
+  start     String? // "HH:MM"; null = the whole day (blocks only)
+  end       String?
+  mode      BookingMode? // extra hours: which kind of session; null = both
+  note      String?
+  createdAt DateTime           @default(now())
+
+  @@index([toDate])
+}
+
+model Booking {
+  id                String         @id @default(cuid())
+  status            BookingStatus  @default(HELD)
+  mode              BookingMode
+  sessionType       String // as chosen on the booking page, e.g. "pet-parent-distance"
+  service           String
+  date              String // YYYY-MM-DD (Perth)
+  start             String // "HH:MM" (Perth)
+  end               String
+  startsAt          DateTime
+  endsAt            DateTime
+  heldUntil         DateTime?
+  clientName        String
+  clientEmail       String
+  clientPhone       String?
+  clientTimezone    String? // the client's own time zone, so their email shows their time
+  concerns          String?
+  previousTherapy   String?
+  medicalConditions String?
+  amount            Int // cents
+  currency          String         @default("aud")
+  paymentIntentId   String?        @unique
+  emailedAt         DateTime?
+  cancelledAt       DateTime?
+  seenAt            DateTime? // Rangika has seen this new booking in the dashboard
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  // Linked after payment: the client's account and their session plan for this service.
+  userId            String?
+  planId            String?
+  optionId          String? // the single session or package bought
+  credit            Boolean        @default(false) // booked with a session left in their package (no payment)
+  recorded          Boolean        @default(false) // a self-paced recorded journey: paid, no live time (never blocks the calendar)
+  user              User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  plan              Plan?          @relation(fields: [planId], references: [id], onDelete: SetNull)
+  option            SessionOption? @relation(fields: [optionId], references: [id], onDelete: SetNull)
+
+  @@index([date, status])
+  @@index([startsAt])
+  @@index([planId, status])
+}
+
+model ReminderLog {
+  id      String   @id @default(cuid())
+  userId  String
+  forDate String
+  sentAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, forDate])
+}
+
+/// A reminder sent before a class day or a session ("tomorrow" or "in 30 minutes"), so each goes out once.
+/// key = "<day|soon>:<class|booking>:<class day or booking id>:<person>".
+model EventReminder {
+  key     String   @id
+  emailed Boolean  @default(false)
+  sentAt  DateTime @default(now())
+
+  @@index([sentAt])
+}
+
+/// A note in the client's portal (the bell at the top): Rangika added material, answered a question,
+/// booked or cancelled a session, and so on. Several of the same kind close together are merged into one.
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  kind      String // MATERIAL, TASK, TRACKER, PROMPT, ANSWER, JOURNAL_REPLY, SESSION_BOOKED, SESSION_CANCELLED, ZOOM_LINK, PLAN, CLASS, CLASS_MATERIAL, CERTIFICATE, COURSE, LESSON, REMINDER
+  title     String
+  body      String?
+  href      String? // where it opens in the portal
+  count     Int       @default(1) // how many were merged into this one
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([userId, updatedAt])
+}
+
+// ---------- Independent learning packages (self-paced, bought on the website) ----------
+
+enum PurchaseStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+/// A ready-made, self-paced course that people buy on the website and work through on their own.
+model LearningPackage {
+  id          String   @id @default(cuid())
+  slug        String   @unique // web address: /courses/<slug>
+  title       String
+  summary     String? // one line shown on the list
+  description String? // "what you'll learn", shown on the package page
+  price       Int // cents
+  priceAed    Int? // fils (AED cents), shown to visitors in the UAE; null = they see the AUD price
+  currency    String   @default("aud")
+  published   Boolean  @default(false) // false = draft, not on the website
+  archived    Boolean  @default(false)
+  order       Int      @default(0)
+  imageKey    String? // cover photo (R2 object key)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sections       LessonSection[]
+  lessons        Lesson[]
+  enrollments    PackageEnrollment[]
+  purchases      PackagePurchase[]
+  promotions     Promotion[]
+  trainings      Course[] // Reiki Trainings that offer this as their self-paced study pack
+  sessionOptions SessionOption[] // session prices whose self-paced (recorded) version this is
+}
+
+model LessonSection {
+  id        String @id @default(cuid())
+  packageId String
+  title     String
+  order     Int    @default(0)
+
+  package LearningPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  lessons Lesson[]
+
+  @@index([packageId])
+}
+
+model Lesson {
+  id         String   @id @default(cuid())
+  packageId  String
+  sectionId  String?
+  title      String
+  body       String? // the lesson text / instructions
+  resourceId String? // optional Library item: video, audio, PDF…
+  order      Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  package  LearningPackage  @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  section  LessonSection?   @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  resource Resource?        @relation(fields: [resourceId], references: [id], onDelete: SetNull)
+  progress LessonProgress[]
+
+  @@index([packageId])
+}
+
+model PackageEnrollment {
+  id              String    @id @default(cuid())
+  userId          String
+  packageId       String
+  startedAt       DateTime  @default(now())
+  completedAt     DateTime? // every lesson done
+  certificateKey  String? // uploaded by Rangika (R2 object key)
+  certificateName String?
+  certificateType String?
+  certificateAt   DateTime?
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  package  LearningPackage  @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  progress LessonProgress[]
+
+  @@unique([userId, packageId])
+}
+
+model LessonProgress {
+  id           String   @id @default(cuid())
+  enrollmentId String
+  lessonId     String
+  completedAt  DateTime @default(now())
+
+  enrollment PackageEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  lesson     Lesson            @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([enrollmentId, lessonId])
+}
+
+model PackagePurchase {
+  id              String         @id @default(cuid())
+  packageId       String
+  name            String
+  email           String
+  amount          Int // cents, taken from the package when the payment started
+  currency        String
+  status          PurchaseStatus @default(PENDING)
+  paymentIntentId String?        @unique
+  userId          String? // the account that got access
+  newAccount      Boolean        @default(false)
+  paidAt          DateTime?
+  seenAt          DateTime? // Rangika has seen this new purchase in the dashboard
+  createdAt       DateTime       @default(now())
+
+  package LearningPackage @relation(fields: [packageId], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+}
+
+/// A card payment for a place on a taught course, made on the website.
+model CoursePurchase {
+  id              String         @id @default(cuid())
+  courseId        String
+  name            String
+  email           String
+  phone           String?
+  amount          Int // cents, taken from the course when the payment started
+  currency        String
+  status          PurchaseStatus @default(PENDING)
+  paymentIntentId String?        @unique
+  userId          String? // the account that was enrolled
+  newAccount      Boolean        @default(false)
+  paidAt          DateTime?
+  seenAt          DateTime? // Rangika has seen this new enrollment in the dashboard
+  timezone        String? // the buyer's device time zone, so the email shows class times in their own time
+  intakeId        String? // the class dates they chose
+  createdAt       DateTime       @default(now())
+
+  course Course       @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  intake ClassIntake? @relation(fields: [intakeId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+}
+
+enum EnquiryKind {
+  CONSULTATION // "Book Your Free Consultation" form
+  QUESTION // "Ask a question" form
+}
+
+// Messages sent from the website's contact forms. Saved first, then emailed to Rangika.
+model Enquiry {
+  id            String      @id @default(cuid())
+  kind          EnquiryKind
+  name          String
+  email         String
+  phone         String?
+  contactMethod String? // how they'd like to be contacted (consultations)
+  topic         String? // what they'd like to work on, or the question's subject
+  message       String?
+  handledAt     DateTime? // Rangika has replied / contacted them
+  createdAt     DateTime    @default(now())
+
+  @@index([handledAt, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// SESSION SERVICES: one-to-one sessions sold on the website (Rangika edits them in admin)
+// ---------------------------------------------------------------------------
+
+/// e.g. Clinical Hypnotherapy, Reiki Energy Healing. Each client who books gets their own session plan.
+model SessionService {
+  id          String   @id @default(cuid())
+  slug        String   @unique // web address: /sessions/<slug>
+  title       String
+  summary     String? // one line on the Sessions page
+  details     String? // "About" on the service page
+  highlights  String? // "How it can help", one point per line
+  planService Service? // the kind of client session plan a booking creates (null for enquiry-only services)
+  category    Service  @default(HYPNOTHERAPY) // website tab: Clinical Hypnotherapy, or Reiki Energy Healing (Reiki / Animal)
+  tagline     String? // short line under the title, e.g. "Create space for positive change."
+  body        String? // the full page text: "## Heading", "- point", "**bold**" (see components/site/rich-text.tsx)
+  minutes     Int? // length of a booking; null = the calendar's normal length for in-person / online
+  lengthLabel String? // shown to visitors, e.g. "1 hour"; null = not shown
+  inPerson    Boolean  @default(true) // can be booked in person in Perth
+  online      Boolean  @default(true) // can be booked online / at a distance
+  enquiryOnly Boolean  @default(false) // no online booking: people send an enquiry instead (e.g. Corporate)
+  published   Boolean  @default(true)
+  order       Int      @default(0)
+  imageKey    String? // cover photo: a website image ("/...") or an uploaded file
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  options    SessionOption[]
+  plans      Plan[]
+  promotions Promotion[]
+
+  // Set for a Reiki Training's private 1-to-1 classes: not listed with the sessions (always unpublished),
+  // booked only from that training's page.
+  courseId String? @unique
+  course   Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+}
+
+/// A single session or a package of sessions for a service, e.g. "5 sessions · AUD 610".
+model SessionOption {
+  id          String       @id @default(cuid())
+  serviceId   String
+  title       String // e.g. "Single session", "5-session package"
+  sessions    Int          @default(1)
+  price       Int // cents, AUD (everyone outside the UAE)
+  priceAed    Int? // fils, shown to visitors in the UAE; null = they see AUD
+  mode        BookingMode? // only for in-person or only for online; null = either
+  note        String? // e.g. "Recommended for IBS · completed within 6 weeks"
+  recorded    Boolean      @default(false) // also sold as a self-paced recorded journey (same price, no live times)
+  // The Self-Paced Healing Journey with its recordings; null = "self-paced" buttons go to the Self-Paced Healing Journeys page.
+  selfPacedId String?
+  order       Int          @default(0)
+  createdAt   DateTime     @default(now())
+
+  service   SessionService   @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  selfPaced LearningPackage? @relation(fields: [selfPacedId], references: [id], onDelete: SetNull)
+  bookings  Booking[]
+
+  @@index([serviceId, order])
+}
+
+// ---------------------------------------------------------------------------
+// Promotions: one at a time. Shown on the home page as a pop-up and as a section,
+// from startsAt for `days` days (endsAt). It can point to one session service, class or online course;
+// with `free`, that item can be booked or joined without paying while the promotion runs.
+// ---------------------------------------------------------------------------
+
+model Promotion {
+  id               String   @id @default(cuid())
+  title            String
+  content          String
+  imageKey         String? // photo (uploaded file, or a website image "/...")
+  days             Int // how many days it's shown
+  startsAt         DateTime @default(now())
+  endsAt           DateTime
+  free             Boolean  @default(false) // the linked session / class / course is free while it runs
+  discountPercent  Int? // the linked session / class / course costs this % less while it runs (1-90); null = full price
+  sessionServiceId String?
+  courseId         String? // a class
+  packageId        String? // an online (self-paced) course
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  sessionService SessionService?  @relation(fields: [sessionServiceId], references: [id], onDelete: SetNull)
+  course         Course?          @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  package        LearningPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+
+  @@index([endsAt])
+}

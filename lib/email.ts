@@ -1,16 +1,72 @@
 import nodemailer from "nodemailer";
+import { lookup } from "node:dns/promises";
 import { format } from "date-fns";
 
-// Create transporter
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
-  port: Number.parseInt(process.env.SMTP_PORT || "587"),
-  secure: false,
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
+// Nodemailer looks up the mail server with its own DNS method, which hangs forever on some
+// networks (no error, no email). Looking it up with the computer's normal method first avoids that.
+async function smtpHost(): Promise<{ host: string; servername?: string }> {
+  const host = process.env.SMTP_HOST || "";
+  try {
+    const { address } = await lookup(host, { family: 4 });
+    return { host: address, servername: host };
+  } catch {
+    return { host };
+  }
+}
+
+/**
+ * Makes text safe to put inside an email's HTML. Everything a client types (name, phone, concerns,
+ * medical notes...) goes through this, so nobody can add their own links or content to an email.
+ */
+function esc(v: unknown): string {
+  return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+// The options sendMail accepts (nodemailer 10 ships its own types and no longer names this one).
+type MailOptions = Parameters<ReturnType<typeof nodemailer.createTransport>["sendMail"]>[0];
+
+const transporter = {
+  async get() {
+    const { host, servername } = await smtpHost();
+    return nodemailer.createTransport({
+      host,
+      port: Number.parseInt(process.env.SMTP_PORT || "587"),
+      secure: false,
+      connectionTimeout: 20_000,
+      greetingTimeout: 20_000,
+      tls: servername ? { servername } : undefined,
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS,
+      },
+    });
   },
-});
+  async verify() {
+    return (await this.get()).verify();
+  },
+  async sendMail(options: MailOptions) {
+    return (await this.get()).sendMail(options);
+  },
+};
+
+/** Gmail (or other SMTP) details are filled in, so emails can be sent this way. */
+export const smtpConfigured = Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+
+/**
+ * Sends one email through SMTP (used by lib/mail.ts when Resend can't deliver).
+ * `fromName` is the display name; the address is always the SMTP account's own (Gmail requires that).
+ */
+export async function sendViaSmtp(opts: { to: string; subject: string; html: string; text: string; replyTo?: string; fromName?: string }) {
+  const address = process.env.SMTP_FROM || process.env.SMTP_USER!;
+  await transporter.sendMail({
+    from: opts.fromName ? { name: opts.fromName, address } : address,
+    to: opts.to,
+    subject: opts.subject,
+    html: opts.html,
+    text: opts.text,
+    replyTo: opts.replyTo,
+  });
+}
 
 // Verify transporter configuration
 export async function verifyEmailConfig() {
@@ -32,13 +88,13 @@ export async function sendTestEmail(to?: string, customData?: any) {
     const recipient = to || process.env.EMAIL_FROM || "test@example.com";
 
     const mailOptions = {
-      from: process.env.EMAIL_FROM,
+      from: process.env.SMTP_FROM || process.env.EMAIL_FROM, // booking emails go through Gmail SMTP
       to: recipient,
-      subject: "Test Email from Heal With Rangika",
+      subject: "Test Email from Mind & Soul Works",
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <h2 style="color: #6B7280;">Test Email</h2>
-          <p>This is a test email from your Heal With Rangika booking system.</p>
+          <p>This is a test email from your Mind &amp; Soul Works booking system.</p>
           <p><strong>Sent at:</strong> ${new Date().toLocaleString()}</p>
           ${
             customData
@@ -101,13 +157,25 @@ export async function sendClientBookingConfirmation({
   concerns: string;
 }) {
   try {
-    const formattedDate = format(new Date(date), "EEEE, MMMM d, yyyy");
+    const formattedDate = esc(format(new Date(date), "EEEE, MMMM d, yyyy"));
     const isInPerson = sessionType === "in-person";
+    const to = clientEmail;
+    const subject = `Booking Confirmed - ${service} Session`;
+    // From here on, only escaped values go into the HTML.
+    clientName = esc(clientName);
+    clientEmail = esc(clientEmail);
+    service = esc(service);
+    time = esc(time);
+    sessionType = esc(sessionType);
+    currency = esc(currency);
+    paymentIntentId = esc(paymentIntentId);
+    concerns = esc(concerns);
+    const amountText = esc(amount);
 
     const mailOptions = {
-      from: process.env.EMAIL_FROM,
-      to: clientEmail,
-      subject: `Booking Confirmed - ${service} Session`,
+      from: process.env.SMTP_FROM || process.env.EMAIL_FROM, // booking emails go through Gmail SMTP
+      to,
+      subject,
       html: `
         <!DOCTYPE html>
         <html>
@@ -121,7 +189,7 @@ export async function sendClientBookingConfirmation({
             
             <!-- Header -->
             <div style="background: linear-gradient(135deg, #8B9A8B 0%, #A4B4A4 100%); padding: 40px 30px; text-align: center;">
-              <h1 style="color: white; margin: 0; font-size: 28px; font-weight: 300;">Heal With Rangika</h1>
+              <h1 style="color: white; margin: 0; font-size: 28px; font-weight: 300;">Mind &amp; Soul Works</h1>
               <p style="color: rgba(255,255,255,0.9); margin: 10px 0 0 0; font-size: 16px;">Booking Confirmation</p>
             </div>
 
@@ -163,7 +231,7 @@ export async function sendClientBookingConfirmation({
                   </div>
                   <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e2e8f0;">
                     <span style="color: #4a5568; font-weight: 600;">Investment:</span>
-                    <span style="color: #2d3748; font-weight: 600;">$${amount} ${currency.toUpperCase()}</span>
+                    <span style="color: #2d3748; font-weight: 600;">$${amountText} ${currency.toUpperCase()}</span>
                   </div>
                   <div style="display: flex; justify-content: space-between; padding: 8px 0;">
                     <span style="color: #4a5568; font-weight: 600;">Payment ID:</span>
@@ -179,12 +247,9 @@ export async function sendClientBookingConfirmation({
                 <div style="background-color: #edf2f7; border-left: 4px solid #8B9A8B; padding: 20px; margin-bottom: 30px; border-radius: 0 8px 8px 0;">
                   <h3 style="color: #2d3748; margin: 0 0 15px 0; font-size: 16px;">📍 Location & Directions</h3>
                   <p style="color: #4a5568; margin: 0 0 10px 0; line-height: 1.5;">
-                    <strong>Heal With Rangika</strong><br>
-                    Perth Healthcare Centre<br>
-                    Ground floor<br>
-                    Shop 2/1260<br>
-                    Hay Street<br>
-                    West Perth WA 6005<br>
+                    <strong>Mind &amp; Soul Works</strong><br>
+                    Victoria Park<br>
+                    Perth, WA, 6100<br>
                     Australia
                   </p>
     
@@ -233,10 +298,10 @@ export async function sendClientBookingConfirmation({
                 <h3 style="color: #2d3748; margin: 0 0 15px 0; font-size: 16px;">Need to Contact Us?</h3>
                 <p style="color: #4a5568; margin: 0 0 10px 0;">
                   📞 <strong>Phone:</strong> +61 429 940 130<br>
-                  📧 <strong>Email:</strong> healwithrangika@gmail.com
+                  📧 <strong>Email:</strong> mindandsoulworksau@gmail.com
                 </p>
                 <p style="color: #718096; margin: 0; font-size: 14px;">
-                  Office Hours: Monday-Friday 8:00 AM - 6:00 PM
+                  Practice Hours: Monday - Saturday 9:00 AM - 6:30 PM
                 </p>
               </div>
 
@@ -248,7 +313,7 @@ export async function sendClientBookingConfirmation({
                 </p>
                 <p style="color: #2d3748; font-weight: 600; margin: 0;">
                   Warm regards,<br>
-                  The Heal With Rangika's Team
+                  The Mind &amp; Soul Works Team
                 </p>
               </div>
 
@@ -257,7 +322,7 @@ export async function sendClientBookingConfirmation({
             <!-- Footer -->
             <div style="background-color: #2d3748; padding: 20px 30px; text-align: center;">
               <p style="color: #a0aec0; margin: 0; font-size: 14px;">
-                Heal With Rangika | Perth Healthcare Centre, Ground floor, Shop 2/1260, Hay Street, West Perth WA 6005, Australia
+                Mind &amp; Soul Works | Victoria Park, Perth, WA, 6100, Australia
               </p>
               <p style="color: #718096; margin: 10px 0 0 0; font-size: 12px;">
                 This email was sent regarding your booking confirmation. Please keep this email for your records.
@@ -320,14 +385,31 @@ export async function sendPractitionerBookingNotification({
   medicalConditions?: string;
 }) {
   try {
-    const formattedDate = format(new Date(date), "EEEE, MMMM d, yyyy");
+    const formattedDate = esc(format(new Date(date), "EEEE, MMMM d, yyyy"));
     const practitionerEmail =
       process.env.PRACTITIONER_EMAIL || process.env.EMAIL_FROM;
+    // The subject is plain text (no HTML), so it's set before escaping; line breaks are removed.
+    const subject = `New Booking: ${clientName} - ${service}`.replace(/[\r\n]+/g, " ");
+    // From here on, only escaped values go into the HTML.
+    const phoneLink = esc(String(clientPhone ?? "").replace(/[^\d+]/g, ""));
+    clientName = esc(clientName);
+    clientEmail = esc(clientEmail);
+    clientPhone = esc(clientPhone);
+    service = esc(service);
+    time = esc(time);
+    sessionType = esc(sessionType);
+    currency = esc(currency);
+    paymentIntentId = esc(paymentIntentId);
+    concerns = esc(concerns);
+    previousTherapy = previousTherapy ? esc(previousTherapy) : previousTherapy;
+    emergencyContact = emergencyContact ? esc(emergencyContact) : emergencyContact;
+    medicalConditions = medicalConditions ? esc(medicalConditions) : medicalConditions;
+    const amountText = esc(amount);
 
     const mailOptions = {
-      from: process.env.EMAIL_FROM,
+      from: process.env.SMTP_FROM || process.env.EMAIL_FROM, // booking emails go through Gmail SMTP
       to: practitionerEmail,
-      subject: `New Booking: ${clientName} - ${service}`,
+      subject,
       html: `
         <!DOCTYPE html>
         <html>
@@ -342,7 +424,7 @@ export async function sendPractitionerBookingNotification({
             <!-- Header -->
             <div style="background: linear-gradient(135deg, #2d3748 0%, #4a5568 100%); padding: 30px; text-align: center;">
               <h1 style="color: white; margin: 0; font-size: 24px;">New Booking Notification</h1>
-              <p style="color: rgba(255,255,255,0.9); margin: 10px 0 0 0;">Heal With Rangika</p>
+              <p style="color: rgba(255,255,255,0.9); margin: 10px 0 0 0;">Mind &amp; Soul Works</p>
             </div>
 
             <!-- Main Content -->
@@ -363,7 +445,7 @@ export async function sendPractitionerBookingNotification({
                 <div style="display: grid; gap: 8px;">
                   <p style="margin: 0; color: #4a5568;"><strong>Name:</strong> ${clientName}</p>
                   <p style="margin: 0; color: #4a5568;"><strong>Email:</strong> <a href="mailto:${clientEmail}" style="color: #3b82f6;">${clientEmail}</a></p>
-                  <p style="margin: 0; color: #4a5568;"><strong>Phone:</strong> <a href="tel:${clientPhone}" style="color: #3b82f6;">${clientPhone}</a></p>
+                  <p style="margin: 0; color: #4a5568;"><strong>Phone:</strong> <a href="tel:${phoneLink}" style="color: #3b82f6;">${clientPhone}</a></p>
                   ${
                     emergencyContact
                       ? `<p style="margin: 0; color: #4a5568;"><strong>Emergency Contact:</strong> ${emergencyContact}</p>`
@@ -386,7 +468,7 @@ export async function sendPractitionerBookingNotification({
                       ? "In-Person"
                       : "Online Video Call"
                   }</p>
-                  <p style="margin: 0; color: #4a5568;"><strong>Amount:</strong> $${amount} ${currency.toUpperCase()}</p>
+                  <p style="margin: 0; color: #4a5568;"><strong>Amount:</strong> $${amountText} ${currency.toUpperCase()}</p>
                   <p style="margin: 0; color: #718096; font-size: 14px;"><strong>Payment ID:</strong> ${paymentIntentId}</p>
                 </div>
               </div>
@@ -467,7 +549,7 @@ export async function sendPractitionerBookingNotification({
                   </a>
                 </div>
                 <div style="display: inline-block; margin: 0 10px;">
-                  <a href="tel:${clientPhone}" style="background-color: #10b981; color: white; padding: 10px 20px; text-decoration: none; border-radius: 6px; font-weight: 600;">
+                  <a href="tel:${phoneLink}" style="background-color: #10b981; color: white; padding: 10px 20px; text-decoration: none; border-radius: 6px; font-weight: 600;">
                     Call Client
                   </a>
                 </div>
@@ -478,7 +560,7 @@ export async function sendPractitionerBookingNotification({
             <!-- Footer -->
             <div style="background-color: #2d3748; padding: 20px; text-align: center;">
               <p style="color: #a0aec0; margin: 0; font-size: 14px;">
-                 Heal With Rangika Booking System
+                 Mind &amp; Soul Works Booking System
               </p>
               <p style="color: #718096; margin: 5px 0 0 0; font-size: 12px;">
                 Booking received at ${new Date().toLocaleString()}
